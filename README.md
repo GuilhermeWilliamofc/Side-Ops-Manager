@@ -120,8 +120,10 @@ Or use `iniciar.bat` on Windows.
 1. **Launch the program** (executable or Python script)
 
 2. **Configure paths:**
-   - **MGS_TPP\mod folder:** Select your game's `mod` folder (which contains the `quests` subfolder)
-   - **.mgsv folders / files:** Point to where your `.mgsv` files are stored (required to display mission names and descriptions)
+   - **MGS_TPP\mod folder:** Select your game's `mod` folder (which contains the `quests` subfolder).
+   - **.mgsv folders / files:** Keep the original `.mgsv` mod files you downloaded on your PC (for example, in a dedicated mods folder) and point this field to that folder or files.
+     > [!NOTE]
+     > **Why keep the `.mgsv` files?** This option is used exclusively to read extra metadata about each Side Op — **mission title, description, and source `.mgsv` pack name** — from the `.lng2` language blocks inside the `.fpk` archives of each `.mgsv` (since Snakebite packs them into `.dat` files upon installation). If you leave this field empty or delete the `.mgsv` files, the manager still works, but it can only read what exists in `MGS_TPP\mod\quests\*.lua`: you will only see the ID, an internal `(unnamed) <fpk_name>` fallback, location, and category, with **blank Description and Pack columns**.
 
 3. **Calibrate the limit:**
    - Click `"Calibrate from ih_log.txt..."` and select your `ih_log.txt` file

@@ -120,8 +120,10 @@ Ou use o `iniciar.bat` no Windows.
 1. **Inicie o programa** (executável ou script Python)
 
 2. **Configure os caminhos:**
-   - **Pasta MGS_TPP\mod:** Selecione a pasta `mod` do seu jogo (que contém a subpasta `quests`)
-   - **Pastas / arquivos .mgsv:** Indique onde estão os arquivos `.mgsv` (necessário para exibir nomes e descrições)
+   - **Pasta MGS_TPP\mod:** Selecione a pasta `mod` do seu jogo (que contém a subpasta `quests`).
+   - **Pastas / arquivos .mgsv:** Mantenha os arquivos `.mgsv` que você baixou salvos no PC (por exemplo, em uma pasta reservada para os mods) e aponte este campo para essa pasta ou arquivos.
+     > [!NOTE]
+     > **Por que manter os `.mgsv`?** Essa opção serve exclusivamente para enriquecer a lista com **nome oficial da missão, descrição e pacote (`.mgsv`) de origem**, lidos diretamente dos blocos de idioma (`.lng2` dentro dos `.fpk`) de cada `.mgsv` (já que o Snakebite empacota esses textos nos `.dat` do jogo ao instalar). Se esse campo ficar vazio ou sem os `.mgsv`, o programa continua funcionando, mas lê apenas o que existe nos arquivos `MGS_TPP\mod\quests\*.lua`: você verá somente o ID, o fallback `(sem nome) <nome_do_fpk>`, localização e categoria, ficando com as colunas **Descrição e Pacote em branco**.
 
 3. **Calibre o limite:**
    - Clique em "Calibrar pelo ih_log.txt..." e selecione o arquivo `ih_log.txt`
