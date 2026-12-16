@@ -1,0 +1,125 @@
+# Side Ops Manager v1.0.0
+
+**Lançamento inicial - 15 de dezembro de 2026**
+
+Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
+
+## 🎯 O que é
+
+O Side Ops Manager resolve o problema de limite de missões no save do MGSV quando você tem muitas side ops addon instaladas. Ele permite escolher quais missões o Infinite Heaven deve registrar, mantendo tudo dentro do `TppDefine.QUEST_MAX`.
+
+## ✨ Funcionalidades
+
+### Gerenciamento de Side Ops
+- ✅ Visualização completa de todas as side ops addon instaladas
+- ✅ Ativação/desativação individual de missões
+- ✅ Exibição de nomes e descrições extraídos dos arquivos `.mgsv`
+- ✅ Sistema de busca avançado (ID, nome, descrição, local, categoria, pacote)
+- ✅ Calibração automática do limite via `ih_log.txt`
+- ✅ Detecção de grupos interdependentes (evita bugs "SortByFlags ... Activable==nil")
+
+### Detector e Corretor de Conflitos
+- ✅ Verificação de conflitos de ID antes da instalação
+- ✅ Comparação entre múltiplos arquivos `.mgsv` e side ops já instaladas
+- ✅ Detecção de missões duplicadas com IDs diferentes
+- ✅ Renumeração automática para IDs livres (faixa padrão: 30360-30399)
+- ✅ Geração de arquivos `.mgsv` corrigidos com:
+  - IDs renumerados
+  - Hashes de texto recalculados (todos os idiomas)
+  - `metadata.xml` atualizado
+- ✅ Preservação dos arquivos originais
+
+### Interface
+- ✅ Tema claro e escuro
+- ✅ Tamanho de fonte ajustável
+- ✅ Imagens temáticas do MGSV
+- ✅ Painéis redimensionáveis
+- ✅ Tooltips com texto completo
+- ✅ Preferências salvas automaticamente
+
+## 📦 O que está incluído
+
+- `side_ops_manager.py` - Programa principal
+- `qt_interface.py` - Interface gráfica
+- `InfQuest.lua` - Patch para Infinite Heaven (lê lista de side ops desativadas)
+- `requirements.txt` - Dependências Python
+- `iniciar.bat` - Atalho de inicialização para Windows
+- `images/` - Logo e fundos temáticos
+- `screenshots/` - Capturas de tela
+
+## 📋 Requisitos
+
+- Python 3.8 ou superior
+- PyQt5 >= 5.15.11
+- Pillow >= 10.0.0
+- Metal Gear Solid V: The Phantom Pain
+- Infinite Heaven mod instalado
+
+## 🚀 Instalação Rápida
+
+1. **Clone ou baixe este repositório**
+
+2. **Instale as dependências:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Aplique o patch no Infinite Heaven:**
+   - Faça backup de `MGS_TPP\mod\modules\InfQuest.lua`
+   - Substitua pelo `InfQuest.lua` incluído
+
+4. **Execute:**
+   ```bash
+   python side_ops_manager.py
+   ```
+   Ou use `iniciar.bat` no Windows
+
+## 📖 Uso Básico
+
+1. Configure a pasta `MGS_TPP\mod` e a localização dos arquivos `.mgsv`
+2. Clique em "Calibrar pelo ih_log.txt..." para ajustar o limite automaticamente
+3. Desmarque as side ops que não quer ativar até "Excedem o limite" chegar a 0
+4. Clique em "Salvar"
+5. Reinicie o jogo
+
+## 🔍 Verificação de Conflitos
+
+Antes de instalar novos pacotes de side ops:
+
+1. Abra "Conflitos / Trocar ID..."
+2. Selecione os arquivos `.mgsv` que pretende instalar
+3. Verifique o resultado:
+   - **VERDE** = Pode instalar normalmente
+   - **VERMELHO** = Conflitos detectados, gere versão corrigida
+   - **LARANJA** = Aviso de duplicatas ou verificação parcial
+4. Se houver conflitos, clique em "Gerar .mgsv corrigidos"
+5. Instale os arquivos corrigidos via Snakebite
+
+## 🐛 Problemas Conhecidos
+
+- O progresso salvo de missões renumeradas é perdido (a missão renumerada conta como nova)
+- Alguns arquivos dentro dos pacotes podem referenciar o ID antigo (o programa alertará)
+- O patch do `InfQuest.lua` precisa ser reaplicado ao atualizar o Infinite Heaven
+
+## ⚠️ Avisos
+
+- **SEMPRE faça backup** dos seus arquivos antes de usar
+- Teste as side ops renumeradas no jogo após a instalação
+- Verifique o `ih_log.txt` após salvar para confirmar que não há erros
+
+## 🛠️ Notas Técnicas
+
+- Usa os mesmos algoritmos de hash de texto que o jogo MGSV
+- Suporta 8 idiomas (eng, fre, ger, ita, jpn, por, rus, spa)
+- Lista de desativadas salva em `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+- Backup automático em `ih_disabled_quests_backup.txt`
+
+## 🙏 Agradecimentos
+
+Desenvolvido para a comunidade de modding do Metal Gear Solid V. Um saluto aos Diamond Dogs!
+
+---
+
+**Primeira versão estável - Testada com múltiplos pacotes de side ops addon**
+
+Para reportar bugs ou sugerir melhorias, abra uma issue no repositório.

@@ -1,0 +1,49 @@
+# Build directories
+side_ops_manager.build/
+side_ops_manager.dist/
+build/
+dist/
+*.egg-info/
+
+# Compiled Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# PyInstaller
+*.spec
+
+# Nuitka
+*.build/
+*.dist/
+nuitka-crash-report.xml
+
+# Documentos pessoais (apenas para leitura local)
+LEIA-ME.txt
+LEIA-ME_EXECUTAVEL.txt
+COMO_COMPILAR.txt
+VERSAO_COM_IMAGENS.txt
+SETUP_COMPLETO.txt
+
+# Scripts de compilação
+compilar.bat
+compilar_rapido.bat
+compilar_pyinstaller.bat
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dados de usuário e configurações locais
+side_ops_manager.json
+*.bak
+*.backup

@@ -1,0 +1,178 @@
+<div align="center">
+
+<img src="images/side_ops_manager_logo.png" alt="Side Ops Manager Logo" width="200"/>
+
+# Side Ops Manager
+
+[![Latest Version](https://img.shields.io/github/v/release/GuilhermeWilliamofc/side_ops_manager?include_prereleases&color=brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/releases)
+[![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/side_ops_manager/total?color=brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/blob/main/LICENSE)
+
+Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
+
+</div>
+
+![Menu - Modo Claro](screenshots/menu_light_mode.png)
+
+## O que faz
+
+O Side Ops Manager permite selecionar quais side ops addon o Infinite Heaven deve registrar, mantendo-se dentro do limite de missões do save do MGSV (`TppDefine.QUEST_MAX`).
+
+**Principais funcionalidades:**
+
+- Visualiza e gerencia todas as side ops addon instaladas
+- Exibe nomes e descrições extraídos dos arquivos `.mgsv`
+- Sistema de busca por ID, nome, descrição, local, categoria e pacote
+- Detecta e resolve conflitos de ID entre pacotes
+- Renumera automaticamente side ops em conflito
+- Interface com modo escuro/claro e fonte ajustável
+- Verifica grupos de missões interdependentes (evita bugs do tipo "SortByFlags ... Activable==nil")
+
+![Menu - Modo Escuro](screenshots/menu_dark_mode.png)
+
+## Detector de Conflitos
+
+A ferramenta inclui um verificador avançado de conflitos de ID:
+
+### Sem conflitos
+![Verificador - Sem Conflitos](screenshots/side_op_no_conflicts.png)
+
+### Com conflitos detectados
+![Verificador - Conflitos Encontrados](screenshots/side_op_conflicts.png)
+
+O sistema:
+- Compara IDs entre arquivos `.mgsv` antes da instalação
+- Detecta missões duplicadas com IDs diferentes
+- Renumera automaticamente para o próximo ID disponível (padrão: faixa 30360-30399)
+- Recalcula todos os hashes de texto para todos os idiomas
+- Gera novos arquivos `.mgsv` corrigidos sem alterar os originais
+- Atualiza o `metadata.xml` automaticamente
+
+## Requisitos
+
+- Python 3.8 ou superior
+- PyQt5 >= 5.15.11
+- Pillow >= 10.0.0
+
+## Instalação
+
+1. **Clone o repositório:**
+```bash
+git clone https://github.com/seu-usuario/side_ops_manager.git
+cd side_ops_manager
+```
+
+2. **Instale as dependências:**
+```bash
+pip install -r requirements.txt
+```
+
+3. **Aplique o patch no Infinite Heaven:**
+
+   Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua` e substitua pelo `InfQuest.lua` incluído neste repositório. Este arquivo modificado lê a lista de side ops desativadas de `MGS_TPP\mod\quests\ih_disabled_quests.lua`.
+
+## Uso
+
+1. **Execute o programa:**
+```bash
+python side_ops_manager.py
+```
+   Ou use o `iniciar.bat` no Windows.
+
+2. **Configure os caminhos:**
+   - **Pasta MGS_TPP\mod:** Selecione a pasta `mod` do seu jogo (que contém a subpasta `quests`)
+   - **Pastas / arquivos .mgsv:** Indique onde estão os arquivos `.mgsv` (necessário para exibir nomes e descrições)
+
+3. **Calibre o limite:**
+   - Clique em "Calibrar pelo ih_log.txt..." e selecione o arquivo `ih_log.txt`
+   - O programa ajustará automaticamente o slot inicial e o `QUEST_MAX`
+
+4. **Gerencie as side ops:**
+   - Desmarque as missões que não quer ativar
+   - O contador "Excedem o limite" mostra quantas missões precisam ser desativadas
+   - Use "Desativar excedentes do limite" para ajuste automático
+   - Clique em "Salvar"
+
+5. **Reinicie o jogo:**
+   - Verifique o `ih_log.txt` para confirmar: deve aparecer "disabled by ih_disabled_quests" e nenhum "ERROR QUEST_MAX"
+
+### Verificação de Conflitos
+
+1. Clique em "Conflitos / Trocar ID..."
+2. Selecione os arquivos `.mgsv` que pretende instalar
+3. O programa mostrará:
+   - **VERDE:** Sem conflitos, pode instalar normalmente
+   - **VERMELHO:** Conflitos detectados, gere a versão corrigida
+   - **LARANJA:** Verificação parcial ou missões duplicadas encontradas
+4. Para conflitos, ajuste os IDs sugeridos se necessário
+5. Clique em "Gerar .mgsv corrigidos" e escolha onde salvar
+6. Instale os novos arquivos via Snakebite
+
+## Recursos Avançados
+
+### Grupos Interdependentes
+
+O programa detecta automaticamente side ops que funcionam em conjunto (como a série `rlc_revenge_`). Estes grupos são ativados/desativados como um bloco único para evitar erros no jogo.
+
+### Interface Customizável
+
+- Alterne entre modo claro e escuro
+- Ajuste o tamanho da fonte
+- Arraste a divisória para redimensionar painéis
+- Passe o mouse sobre nomes/descrições para ver o texto completo
+- As preferências são salvas automaticamente
+
+## Estrutura de Arquivos
+
+```
+side_ops_manager/
+├── side_ops_manager.py      # Programa principal
+├── qt_interface.py           # Interface PyQt5
+├── InfQuest.lua              # InfQuest.lua modificado (patch para IH)
+├── requirements.txt          # Dependências Python
+├── iniciar.bat              # Atalho de inicialização (Windows)
+├── images/                   # Recursos visuais
+│   ├── side_ops_manager_logo.png
+│   ├── icon.ico
+│   ├── background_light_mode.png
+│   └── background_dark_mode.png
+└── screenshots/              # Capturas de tela para documentação
+```
+
+## Notas Técnicas
+
+- Os nomes e descrições são extraídos dos arquivos `.mgsv` usando os mesmos hashes de texto que o jogo utiliza
+- A lista de side ops desativadas é gravada em `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+- O backup é salvo como `ih_disabled_quests_backup.txt`
+- O progresso salvo de missões renumeradas é perdido (a missão renumerada conta como nova)
+
+## Localidades Suportadas
+
+O programa reconhece e exibe nomes legíveis para as seguintes localidades do MGSV:
+
+- África Central (MAFR)
+- Afeganistão (AFGH)
+- Mother Base (MTBS)
+- Savannah/MG Survive (SSAV)
+- Guantánamo (GNTN)
+- Chipre (CYPR)
+- Old Mother Base (OMBS)
+- Quarentena (MBQF)
+- E outras...
+
+## Avisos Importantes
+
+- Sempre faça backup dos seus arquivos antes de usar o programa
+- O patch do `InfQuest.lua` precisa ser reaplicado se você atualizar o Infinite Heaven
+- Teste as side ops renumeradas no jogo após a instalação
+- Alguns arquivos dentro dos pacotes podem referenciar o ID antigo (o programa alertará)
+
+## Licença
+
+Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+
+## Créditos
+
+- Desenvolvido para a comunidade de modding do Metal Gear Solid V
+- Requer Infinite Heaven mod
+- Interface baseada em PyQt5
