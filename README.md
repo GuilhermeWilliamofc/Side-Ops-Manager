@@ -5,7 +5,7 @@
 # Side Ops Manager
 
 [![Latest Version](https://img.shields.io/github/v/release/GuilhermeWilliamofc/Side-Ops-Manager?include_prereleases&color=brightgreen)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
-[![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/Side-Ops-Manager/total?color=brightgreen)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
+[![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/Side-Ops-Manager/v1.0.0/total?color=brightgreen&label=downloads)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/blob/main/LICENSE)
 
 Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
@@ -48,18 +48,40 @@ O sistema:
 - Gera novos arquivos `.mgsv` corrigidos sem alterar os originais
 - Atualiza o `metadata.xml` automaticamente
 
-## Requisitos
+## Download e Instalação
 
+### Opção 1: Executável Pronto (Recomendado)
+
+**Mais fácil e rápido - não requer Python instalado**
+
+1. **Baixe o executável:**
+   - Acesse a página de [Releases](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
+   - Baixe o arquivo `SideOpsManager.exe` da versão mais recente
+
+2. **Aplique o patch no Infinite Heaven:**
+   - Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua`
+   - Substitua pelo `InfQuest.lua` incluído no release
+   - Este arquivo modificado lê a lista de side ops desativadas de `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+
+3. **Execute:**
+   - Clique duas vezes em `SideOpsManager.exe`
+   - Pronto para usar!
+
+### Opção 2: Executar do Código-Fonte
+
+**Para desenvolvedores ou quem prefere rodar via Python**
+
+**Requisitos:**
 - Python 3.8 ou superior
 - PyQt5 >= 5.15.11
 - Pillow >= 10.0.0
 
-## Instalação
+**Instalação:**
 
 1. **Clone o repositório:**
 ```bash
-git clone https://github.com/seu-usuario/side_ops_manager.git
-cd side_ops_manager
+git clone https://github.com/GuilhermeWilliamofc/Side-Ops-Manager.git
+cd Side-Ops-Manager
 ```
 
 2. **Instale as dependências:**
@@ -68,16 +90,18 @@ pip install -r requirements.txt
 ```
 
 3. **Aplique o patch no Infinite Heaven:**
+   - Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua`
+   - Substitua pelo `InfQuest.lua` incluído neste repositório
 
-   Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua` e substitua pelo `InfQuest.lua` incluído neste repositório. Este arquivo modificado lê a lista de side ops desativadas de `MGS_TPP\mod\quests\ih_disabled_quests.lua`.
-
-## Uso
-
-1. **Execute o programa:**
+**Executar:**
 ```bash
 python side_ops_manager.py
 ```
-   Ou use o `iniciar.bat` no Windows.
+Ou use o `iniciar.bat` no Windows.
+
+## Uso
+
+1. **Inicie o programa** (executável ou script Python)
 
 2. **Configure os caminhos:**
    - **Pasta MGS_TPP\mod:** Selecione a pasta `mod` do seu jogo (que contém a subpasta `quests`)
@@ -173,6 +197,5 @@ Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICE
 
 ## Créditos
 
-- Desenvolvido para a comunidade de modding do Metal Gear Solid V
-- Requer Infinite Heaven mod
+- **Infinite Heaven mod** - O `InfQuest.lua` incluído é uma versão modificada do mod original
 - Interface baseada em PyQt5

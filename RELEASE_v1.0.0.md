@@ -37,27 +37,59 @@ O Side Ops Manager resolve o problema de limite de missões no save do MGSV quan
 - ✅ Tooltips com texto completo
 - ✅ Preferências salvas automaticamente
 
-## 📦 O que está incluído
+## 📦 Arquivos do Release
 
-- `side_ops_manager.py` - Programa principal
-- `qt_interface.py` - Interface gráfica
-- `InfQuest.lua` - Patch para Infinite Heaven (lê lista de side ops desativadas)
-- `requirements.txt` - Dependências Python
-- `iniciar.bat` - Atalho de inicialização para Windows
-- `images/` - Logo e fundos temáticos
-- `screenshots/` - Capturas de tela
+### Download
+
+Escolha uma das opções abaixo:
+
+#### Opção 1: Executável Standalone (Recomendado)
+**📥 `SideOpsManager.exe`** - Não requer Python instalado
+- Interface gráfica completa
+- Pronto para usar
+- Tamanho: ~XX MB
+
+#### Opção 2: Código-Fonte
+**📥 Source code (zip/tar.gz)** - Para desenvolvedores
+- Requer Python 3.8+ e dependências
+- Inclui todos os arquivos do projeto
+
+---
 
 ## 📋 Requisitos
 
+### Para o Executável (SideOpsManager.exe)
+- ✅ Windows 7 ou superior
+- ✅ Metal Gear Solid V: The Phantom Pain
+- ✅ Infinite Heaven mod instalado
+- ❌ **NÃO requer Python**
+
+### Para o Código-Fonte
 - Python 3.8 ou superior
 - PyQt5 >= 5.15.11
 - Pillow >= 10.0.0
 - Metal Gear Solid V: The Phantom Pain
 - Infinite Heaven mod instalado
 
-## 🚀 Instalação Rápida
+## 🚀 Instalação
 
-1. **Clone ou baixe este repositório**
+### Usando o Executável (Mais Fácil)
+
+1. **Baixe o executável:**
+   - Baixe `SideOpsManager.exe` desta página de release
+
+2. **Aplique o patch no Infinite Heaven:**
+   - Faça backup de `MGS_TPP\mod\modules\InfQuest.lua`
+   - Substitua pelo `InfQuest.lua` incluído no release
+
+3. **Execute:**
+   - Clique duas vezes em `SideOpsManager.exe`
+   - Pronto!
+
+### Usando o Código-Fonte
+
+1. **Baixe o código-fonte:**
+   - Baixe `Source code (zip)` ou clone o repositório
 
 2. **Instale as dependências:**
    ```bash
@@ -114,9 +146,10 @@ Antes de instalar novos pacotes de side ops:
 - Lista de desativadas salva em `MGS_TPP\mod\quests\ih_disabled_quests.lua`
 - Backup automático em `ih_disabled_quests_backup.txt`
 
-## 🙏 Agradecimentos
+## 🙏 Créditos e Agradecimentos
 
-Desenvolvido para a comunidade de modding do Metal Gear Solid V. Um saluto aos Diamond Dogs!
+- **Infinite Heaven mod** - O `InfQuest.lua` incluído é uma versão modificada do mod original
+- Interface baseada em PyQt5
 
 ---
 
