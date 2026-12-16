@@ -106,12 +106,14 @@ class App(object):
         self.root = QMainWindow()
         self.cfg_file = cfg_path or logic.config_path()
         self.cfg = {"mod_dir": "", "mgsv_sources": "", "lang": "eng",
+                    "ui_lang": logic.DEFAULT_UI_LANG,
                     "first_slot": 169, "quest_max": 250, "dark": True, "font_size": 10}
         try:
             with open(self.cfg_file, "r", encoding="utf-8") as f:
                 self.cfg.update(json.load(f))
         except Exception:
             pass
+        self.cfg["ui_lang"] = logic.normalize_ui_lang(self.cfg.get("ui_lang"))
 
         self.quests = []
         self.disabled = set()
@@ -119,6 +121,7 @@ class App(object):
         self.packs = []
         self.qmap = {}
         self._id_tool = None
+        self._status_state = None
 
         self.root.setWindowTitle(logic.APP_TITLE)
         self.root.resize(1240, 760)
@@ -127,8 +130,12 @@ class App(object):
         icon = logic.load_image("images/icon.ico")
         if icon:
             self.root.setWindowIcon(QIcon(self._pixmap_from_pil(icon)))
+        self.apply_language(save=False, do_refresh=False)
         self.apply_theme()
         self.reload()
+
+    def t(self, key, *args):
+        return self.logic.tr(self.v_ui_lang.get(), key, *args)
 
     def _build_ui(self):
         self.background = BackgroundWidget()
@@ -146,103 +153,119 @@ class App(object):
         self.logo_label.setStyleSheet("background: transparent;")
         top_row.addWidget(self.logo_label, 0)
 
-        source = QGroupBox("Origem dos dados")
-        source_layout = QGridLayout(source)
+        self.source_group = QGroupBox()
+        source_layout = QGridLayout(self.source_group)
         source_layout.setContentsMargins(8, 12, 8, 7)
         source_layout.setHorizontalSpacing(6)
         source_layout.setVerticalSpacing(4)
         self.v_mod = Value(self.cfg["mod_dir"])
         self.v_src = Value(self.cfg["mgsv_sources"])
         self.v_lang = Value(self.cfg["lang"])
+        self.v_ui_lang = Value(self.cfg["ui_lang"])
         self.v_first = Value(int(self.cfg["first_slot"]))
         self.v_qmax = Value(int(self.cfg["quest_max"]))
         self.v_dark = Value(bool(self.cfg.get("dark", True)))
         self.v_font = Value(int(self.cfg.get("font_size", 10)))
 
-        source_layout.addWidget(QLabel("Pasta MGS_TPP\\mod:"), 0, 0)
+        self.lbl_mod_dir = QLabel()
+        source_layout.addWidget(self.lbl_mod_dir, 0, 0)
         self.mod_entry = QLineEdit(self.v_mod.get())
         self.mod_entry.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-        self.mod_entry.setAccessibleName("Pasta MGS_TPP mod")
         self.mod_entry.textChanged.connect(self.v_mod.set)
         self.v_mod.changed.connect(self.mod_entry.setText)
         source_layout.addWidget(self.mod_entry, 0, 1)
-        self._button("Procurar...", self.pick_mod, source_layout, 0, 2)
-        source_layout.addWidget(QLabel("Pastas / arquivos .mgsv:"), 1, 0)
+        self.btn_browse_mod = self._button("", self.pick_mod, source_layout, 0, 2)
+        self.lbl_mgsv_src = QLabel()
+        source_layout.addWidget(self.lbl_mgsv_src, 1, 0)
         self.src_entry = QLineEdit(self.v_src.get())
         self.src_entry.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-        self.src_entry.setAccessibleName("Pastas e arquivos .mgsv")
         self.src_entry.textChanged.connect(self.v_src.set)
         self.v_src.changed.connect(self.src_entry.setText)
         source_layout.addWidget(self.src_entry, 1, 1)
         file_buttons = QWidget()
         file_row = QHBoxLayout(file_buttons)
         file_row.setContentsMargins(0, 0, 0, 0)
-        self._button("Pasta...", self.add_src_dir, file_row)
-        self._button("Arquivos...", self.add_src_files, file_row)
+        self.btn_src_dir = self._button("", self.add_src_dir, file_row)
+        self.btn_src_files = self._button("", self.add_src_files, file_row)
         source_layout.addWidget(file_buttons, 1, 2)
 
         options = QGridLayout()
         options.setHorizontalSpacing(6)
         options.setVerticalSpacing(4)
-        options.addWidget(QLabel("Idioma dos textos:"), 0, 0)
+        self.lbl_quest_lang = QLabel()
+        options.addWidget(self.lbl_quest_lang, 0, 0)
         self.lang_box = QComboBox()
         self.lang_box.addItems(self.logic.LANGS)
         self.lang_box.setCurrentText(self.v_lang.get())
         self.lang_box.currentTextChanged.connect(self.v_lang.set)
         self.v_lang.changed.connect(self.lang_box.setCurrentText)
         options.addWidget(self.lang_box, 0, 1)
-        options.addWidget(QLabel("Primeiro slot addon:"), 0, 2)
+        self.lbl_first_slot = QLabel()
+        options.addWidget(self.lbl_first_slot, 0, 2)
         self.first_spin = self._spin(1, 999, self.v_first)
         self.v_first.changed.connect(self.refresh)
         options.addWidget(self.first_spin, 0, 3)
-        options.addWidget(QLabel("QUEST_MAX:"), 0, 4)
+        self.lbl_quest_max = QLabel()
+        options.addWidget(self.lbl_quest_max, 0, 4)
         self.qmax_spin = self._spin(1, 999, self.v_qmax)
         self.v_qmax.changed.connect(self.refresh)
         options.addWidget(self.qmax_spin, 0, 5)
-        calibrate_button = QPushButton("Calibrar pelo ih_log.txt...")
-        calibrate_button.clicked.connect(self.calibrate)
-        options.addWidget(calibrate_button, 1, 0, 1, 6)
-        self.dark_check = QCheckBox("Modo escuro")
+        self.btn_calibrate = QPushButton()
+        self.btn_calibrate.clicked.connect(self.calibrate)
+        options.addWidget(self.btn_calibrate, 1, 0, 1, 6)
+        self.dark_check = QCheckBox()
         self.dark_check.setChecked(self.v_dark.get())
         self.dark_check.toggled.connect(self.v_dark.set)
         self.v_dark.changed.connect(self.dark_check.setChecked)
         self.v_dark.changed.connect(self.apply_theme)
         options.addWidget(self.dark_check, 2, 0)
-        options.addWidget(QLabel("Fonte:"), 2, 1)
+        self.lbl_font = QLabel()
+        options.addWidget(self.lbl_font, 2, 1)
         self.font_spin = self._spin(8, 20, self.v_font)
         self.v_font.changed.connect(self.apply_theme)
         options.addWidget(self.font_spin, 2, 2)
-        self._button("Recarregar", self.reload, options, 2, 3)
+        self.btn_reload = self._button("", self.reload, options, 2, 3)
+        self.lbl_ui_lang = QLabel()
+        options.addWidget(self.lbl_ui_lang, 2, 4)
+        self.ui_lang_box = QComboBox()
+        for code, label in self.logic.UI_LANGS:
+            self.ui_lang_box.addItem(label, code)
+        self.ui_lang_box.currentIndexChanged.connect(self._on_ui_lang_changed)
+        self.v_ui_lang.changed.connect(lambda _v: self.apply_language())
+        options.addWidget(self.ui_lang_box, 2, 5)
         source_layout.addLayout(options, 2, 0, 1, 3)
         source_layout.setColumnStretch(1, 1)
-        top_row.addWidget(source, 1)
+        top_row.addWidget(self.source_group, 1)
         layout.addLayout(top_row)
 
         search_row = QHBoxLayout()
-        search_row.addWidget(QLabel("Buscar (id, nome, descrição, local...):"))
+        self.lbl_search = QLabel()
+        search_row.addWidget(self.lbl_search)
         self.search_entry = QLineEdit()
         self.search_entry.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.search_entry.setClearButtonEnabled(True)
-        self.search_entry.setAccessibleName("Buscar por ID, nome, descrição ou localização")
         self.search_entry.textChanged.connect(self.refresh)
         search_row.addWidget(self.search_entry, 1)
-        search_row.addWidget(QLabel("Mostrar:"))
+        self.lbl_show = QLabel()
+        search_row.addWidget(self.lbl_show)
         self.filter_box = QComboBox()
-        self.filter_box.addItems(["todas", "ativas", "desativadas", "fora do limite", "sem nome"])
-        self.filter_box.currentTextChanged.connect(self.refresh)
+        for filter_key in ("all", "enabled", "disabled", "over_limit", "unnamed"):
+            self.filter_box.addItem("", filter_key)
+        self.filter_box.currentIndexChanged.connect(self.refresh)
         search_row.addWidget(self.filter_box)
         layout.addLayout(search_row)
 
         actions = QGridLayout()
         actions.setHorizontalSpacing(5)
-        actions.addWidget(QLabel("Nas linhas visíveis:"), 0, 0)
-        self._button("Ativar", lambda: self.bulk("on"), actions, 0, 1)
-        self._button("Desativar", lambda: self.bulk("off"), actions, 0, 2)
-        self._button("Inverter", lambda: self.bulk("invert"), actions, 0, 3)
-        self._button("Conflitos / Trocar ID...", self.open_idtool, actions, 0, 5)
-        self._button("Desativar excedentes do limite", self.disable_overflow, actions, 1, 5)
-        usage_hint = QLabel("Clique na caixa ou use a barra de espaço.")
-        actions.addWidget(usage_hint, 1, 0, 1, 4)
+        self.lbl_visible_rows = QLabel()
+        actions.addWidget(self.lbl_visible_rows, 0, 0)
+        self.btn_enable = self._button("", lambda: self.bulk("on"), actions, 0, 1)
+        self.btn_disable = self._button("", lambda: self.bulk("off"), actions, 0, 2)
+        self.btn_invert = self._button("", lambda: self.bulk("invert"), actions, 0, 3)
+        self.btn_conflicts = self._button("", self.open_idtool, actions, 0, 5)
+        self.btn_overflow = self._button("", self.disable_overflow, actions, 1, 5)
+        self.lbl_usage_hint = QLabel()
+        actions.addWidget(self.lbl_usage_hint, 1, 0, 1, 4)
         actions.setColumnStretch(4, 1)
         layout.addLayout(actions)
 
@@ -255,13 +278,13 @@ class App(object):
         self.lbl_patch = QLabel()
         self.lbl_patch.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         footer_actions.addWidget(self.lbl_patch, 1)
-        self._button("Salvar lista de desativadas", self.save, footer_actions)
+        self.btn_save = self._button("", self.save, footer_actions)
         footer.addLayout(footer_actions)
 
         self.tree = QuestTree()
         self.tree.setColumnCount(len(self.COLS))
-        self.tree.setHeaderLabels(["Ativa", "ID", "Nome", "Localização", "Categoria",
-                                   "Descrição", "Pacote (.mgsv)", "Slot"])
+        self.tree.setRootIsDecorated(False)
+        self.tree.setIndentation(0)
         self.tree.setSelectionMode(QTreeWidget.ExtendedSelection)
         self.tree.setAlternatingRowColors(False)
         self.tree.setAutoFillBackground(False)
@@ -284,8 +307,8 @@ class App(object):
         self.tree.fit_description_column()
         splitter = QSplitter(Qt.Vertical)
         splitter.addWidget(self.tree)
-        detail_group = QGroupBox("Detalhes")
-        detail_layout = QVBoxLayout(detail_group)
+        self.detail_group = QGroupBox()
+        detail_layout = QVBoxLayout(self.detail_group)
         detail_layout.setContentsMargins(5, 10, 5, 5)
         self.detail = QPlainTextEdit()
         self.detail.setReadOnly(True)
@@ -293,7 +316,7 @@ class App(object):
         self.detail.viewport().setAutoFillBackground(False)
         self.detail.viewport().setAttribute(Qt.WA_TranslucentBackground, True)
         detail_layout.addWidget(self.detail)
-        splitter.addWidget(detail_group)
+        splitter.addWidget(self.detail_group)
         splitter.setStretchFactor(0, 4)
         splitter.setStretchFactor(1, 2)
         layout.addWidget(splitter, 1)
@@ -304,6 +327,88 @@ class App(object):
         self.status.setMaximumHeight(42)
         self.status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         layout.addWidget(self.status)
+
+    def _on_ui_lang_changed(self, index):
+        code = self.ui_lang_box.itemData(index)
+        if code and code != self.v_ui_lang.get():
+            self.v_ui_lang.set(code)
+
+    def _update_status_text(self):
+        if not self._status_state:
+            return
+        kind = self._status_state[0]
+        if kind == "loading":
+            self.status.setText(self.t("status_loading"))
+        elif kind == "loaded":
+            _, total, named, packs_count, has_qdir = self._status_state
+            note = "" if has_qdir else self.t("status_no_mod_note")
+            self.status.setText(self.t("status_loaded", total, named, packs_count, note))
+        elif kind == "saved":
+            _, path, count = self._status_state
+            self.status.setText(self.t("status_saved", path, count))
+
+    def apply_language(self, save=True, do_refresh=True):
+        code = self.logic.normalize_ui_lang(self.v_ui_lang.get())
+        idx = self.ui_lang_box.findData(code)
+        if idx >= 0 and self.ui_lang_box.currentIndex() != idx:
+            blocked = self.ui_lang_box.blockSignals(True)
+            self.ui_lang_box.setCurrentIndex(idx)
+            self.ui_lang_box.blockSignals(blocked)
+
+        self.source_group.setTitle(self.t("grp_source"))
+        self.lbl_mod_dir.setText(self.t("lbl_mod_dir"))
+        self.mod_entry.setAccessibleName(self.t("acc_mod_dir"))
+        self.btn_browse_mod.setText(self.t("browse"))
+        self.lbl_mgsv_src.setText(self.t("lbl_mgsv_src"))
+        self.src_entry.setAccessibleName(self.t("acc_mgsv_src"))
+        self.btn_src_dir.setText(self.t("btn_folder"))
+        self.btn_src_files.setText(self.t("btn_files"))
+        self.lbl_quest_lang.setText(self.t("lbl_quest_lang"))
+        self.lbl_quest_lang.setToolTip(self.t("tip_quest_lang"))
+        self.lang_box.setToolTip(self.t("tip_quest_lang"))
+        self.lbl_first_slot.setText(self.t("lbl_first_slot"))
+        self.lbl_quest_max.setText(self.t("lbl_quest_max"))
+        self.btn_calibrate.setText(self.t("btn_calibrate"))
+        self.dark_check.setText(self.t("chk_dark_mode"))
+        self.lbl_font.setText(self.t("lbl_font"))
+        self.btn_reload.setText(self.t("btn_reload"))
+        self.lbl_ui_lang.setText(self.t("lbl_ui_lang"))
+        self.lbl_ui_lang.setToolTip(self.t("tip_ui_lang"))
+        self.ui_lang_box.setToolTip(self.t("tip_ui_lang"))
+
+        self.lbl_search.setText(self.t("lbl_search"))
+        self.search_entry.setAccessibleName(self.t("acc_search"))
+        self.lbl_show.setText(self.t("lbl_show"))
+        filter_keys = ("all", "enabled", "disabled", "over_limit", "unnamed")
+        blocked = self.filter_box.blockSignals(True)
+        for i, key in enumerate(filter_keys):
+            self.filter_box.setItemText(i, self.t("filter_" + key))
+        self.filter_box.blockSignals(blocked)
+
+        self.lbl_visible_rows.setText(self.t("lbl_visible_rows"))
+        self.btn_enable.setText(self.t("btn_enable"))
+        self.btn_disable.setText(self.t("btn_disable"))
+        self.btn_invert.setText(self.t("btn_invert"))
+        self.btn_conflicts.setText(self.t("btn_conflicts"))
+        self.btn_overflow.setText(self.t("btn_disable_overflow"))
+        self.lbl_usage_hint.setText(self.t("lbl_usage_hint"))
+
+        self.tree.setHeaderLabels([
+            self.t("col_on"), self.t("col_id"), self.t("col_name"),
+            self.t("col_loc"), self.t("col_cat"), self.t("col_desc"),
+            self.t("col_pack"), self.t("col_slot"),
+        ])
+        self.detail_group.setTitle(self.t("grp_details"))
+        self.btn_save.setText(self.t("btn_save"))
+
+        self.update_patch_label()
+        self._update_status_text()
+        if do_refresh:
+            self.refresh()
+        if self._id_tool:
+            self._id_tool.apply_language()
+        if save:
+            self.save_cfg()
 
     @staticmethod
     def _button(text, callback, layout, row=None, column=None):
@@ -332,7 +437,10 @@ class App(object):
         theme = self.theme
         size = max(8, min(20, int(self.v_font.get())))
         self.root.setFont(QFont("Segoe UI", size))
-        self.lang_box.setMinimumHeight(self.lang_box.fontMetrics().height() + 8)
+        combo_min_h = self.lang_box.fontMetrics().height() + 8
+        self.lang_box.setMinimumHeight(combo_min_h)
+        self.ui_lang_box.setMinimumHeight(combo_min_h)
+        self.filter_box.setMinimumHeight(combo_min_h)
         self.background.base = QColor(theme["bg"])
         background_path = "images/background_dark_mode.png" if self.v_dark.get() else \
             "images/background_light_mode.png"
@@ -467,20 +575,20 @@ class App(object):
         self._id_tool.show()
 
     def pick_mod(self):
-        directory = QFileDialog.getExistingDirectory(self.root, "Selecione a pasta MGS_TPP\\mod",
+        directory = QFileDialog.getExistingDirectory(self.root, self.t("dlg_pick_mod"),
                                                      self.v_mod.get())
         if directory:
             self.v_mod.set(directory)
             self.reload()
 
     def add_src_dir(self):
-        directory = QFileDialog.getExistingDirectory(self.root, "Pasta com arquivos .mgsv")
+        directory = QFileDialog.getExistingDirectory(self.root, self.t("dlg_pick_src_dir"))
         if directory:
             self._append_src(directory)
 
     def add_src_files(self):
         files, _ = QFileDialog.getOpenFileNames(
-            self.root, "Arquivos .mgsv", "", "MGSV mod (*.mgsv)")
+            self.root, self.t("dlg_pick_src_files"), "", "MGSV mod (*.mgsv)")
         for path in files:
             self._append_src(path)
 
@@ -490,8 +598,8 @@ class App(object):
         self.reload()
 
     def calibrate(self):
-        path, _ = QFileDialog.getOpenFileName(self.root, "Selecione o ih_log.txt", "",
-                                              "Log (*.txt);;Todos os arquivos (*)")
+        path, _ = QFileDialog.getOpenFileName(self.root, self.t("dlg_pick_log"), "",
+                                              self.t("filter_log"))
         if not path:
             return
         try:
@@ -500,33 +608,32 @@ class App(object):
             nils = set()
         first, qmax = self.logic.calibrate_from_log(path)
         if first is None:
-            QMessageBox.information(self.root, "Calibrar",
-                                    "Nao encontrei linhas 'RegisterQuests' nesse log.")
+            QMessageBox.information(self.root, self.t("title_calibrate"),
+                                    self.t("cal_no_register"))
             return
         self.v_first.set(first)
-        message = "Primeiro slot addon: %d" % first
+        message = self.t("cal_first_slot", first)
         if qmax:
             self.v_qmax.set(qmax)
-            message += "\nQUEST_MAX: %d (primeiro erro no indice %d)" % (qmax, qmax)
+            message += self.t("cal_qmax", qmax, qmax)
         else:
-            message += "\n(sem erros de limite nesse log: QUEST_MAX mantido em %d)" % self.v_qmax.get()
+            message += self.t("cal_no_qmax_err", self.v_qmax.get())
         back = sorted(number for number in nils if number in self.disabled)
         if back:
             for number in back:
                 self.disabled.discard(number)
             self.fix_groups()
             self.refresh()
-            message += ("\n\nO jogo consultou side ops desativadas (IsCleard = nil), o que gera o spam "
-                        "SortByFlags. Reativei: " + ", ".join(back) +
-                        "\nDesative outras para ter vaga e Salve.")
-        QMessageBox.information(self.root, "Calibrar", message)
+            message += self.t("cal_nils_reenabled", ", ".join(back))
+        QMessageBox.information(self.root, self.t("title_calibrate"), message)
 
     def quests_dir(self):
         directory = self.v_mod.get().strip().strip('"')
         return os.path.join(directory, "quests") if directory else ""
 
     def reload(self):
-        self.status.setText("Lendo...")
+        self._status_state = ("loading",)
+        self._update_status_text()
         QApplication.processEvents()
         lang = self.v_lang.get()
         qdir = self.quests_dir()
@@ -581,16 +688,12 @@ class App(object):
             names = "\n".join("  %s: %s" % (group, ", ".join(sorted(off)))
                              for group, off in fixed)
             QMessageBox.warning(
-                self.root, "Grupo incompleto",
-                "Estas side ops fazem parte de um grupo que o jogo consulta junto e estavam "
-                "desativadas so em parte. Isso causa o spam 'SortByFlags ... Activable==nil'.\n\n"
-                "Reativei o grupo inteiro (ainda nao salvo):\n%s\n\n"
-                "Se faltar vaga, desative OUTRAS side ops e clique em Salvar." % names)
+                self.root, self.t("title_incomplete_group"),
+                self.t("msg_incomplete_group", names))
         named = sum(1 for quest in self.quests if quest.title)
-        self.status.setText("%d side ops, %d com nome/descricao, %d pacote(s) .mgsv lidos. %s" % (
-            len(self.quests), named, len(self.packs),
-            "" if qdir and os.path.isdir(qdir) else
-            "(pasta mod nao definida: listando o conteudo dos .mgsv)"))
+        self._status_state = ("loaded", len(self.quests), named, len(self.packs),
+                              bool(qdir and os.path.isdir(qdir)))
+        self._update_status_text()
         self.save_cfg()
 
     def update_patch_label(self):
@@ -602,16 +705,17 @@ class App(object):
                     patched = "disabledListName" in stream.read()
             except OSError:
                 patched = False
-            text, color = (("InfQuest.lua: patch instalado", self.theme["good"]) if patched else
-                           ("InfQuest.lua: SEM o patch (a lista não terá efeito)", self.theme["bad"]))
+            text, color = ((self.t("patch_installed"), self.theme["good"]) if patched else
+                           (self.t("patch_missing"), self.theme["bad"]))
         else:
-            text, color = "InfQuest.lua: não verificado", self.theme["dim"]
+            text, color = self.t("patch_unchecked"), self.theme["dim"]
         self.lbl_patch.setText(text)
         self.lbl_patch.setStyleSheet("color: %s; background: transparent;" % color)
 
     def save_cfg(self):
         self.cfg.update({"mod_dir": self.v_mod.get(), "mgsv_sources": self.v_src.get(),
-                         "lang": self.v_lang.get(), "dark": bool(self.v_dark.get()),
+                         "lang": self.v_lang.get(), "ui_lang": self.v_ui_lang.get(),
+                         "dark": bool(self.v_dark.get()),
                          "font_size": int(self.v_font.get()),
                          "first_slot": int(self.v_first.get()), "quest_max": int(self.v_qmax.get())})
         try:
@@ -633,17 +737,17 @@ class App(object):
         return slots, over
 
     def visible(self, quest, slots):
-        selected_filter = self.filter_box.currentText()
+        selected_filter = self.filter_box.currentData()
         maximum = int(self.v_qmax.get() or 0)
         enabled = quest.stem not in self.disabled
-        if selected_filter == "ativas" and not enabled:
+        if selected_filter == "enabled" and not enabled:
             return False
-        if selected_filter == "desativadas" and enabled:
+        if selected_filter == "disabled" and enabled:
             return False
-        if selected_filter == "fora do limite" and not (
+        if selected_filter == "over_limit" and not (
                 enabled and slots.get(quest.stem, 0) > maximum - 1):
             return False
-        if selected_filter == "sem nome" and quest.title:
+        if selected_filter == "unnamed" and quest.title:
             return False
         terms = self.logic.norm(self.search_entry.text()).split()
         return not terms or all(term in quest.search_blob() for term in terms)
@@ -666,6 +770,7 @@ class App(object):
             maximum = int(self.v_qmax.get())
         except (TypeError, ValueError):
             return
+        ui_lang = self.v_ui_lang.get()
         selected = set(self._selected_keys())
         scroll = self.tree.verticalScrollBar().value()
         slots, over = self.compute_slots()
@@ -678,7 +783,8 @@ class App(object):
                 return (quest.stem in self.disabled, quest.num or 0)
             if column == "slot":
                 return (slots.get(quest.stem, 10 ** 9), quest.num or 0)
-            values = {"name": quest.display_name, "loc": self.logic.loc_short(quest.location),
+            values = {"name": quest.format_display_name(ui_lang),
+                      "loc": self.logic.loc_short(quest.location, ui_lang),
                       "cat": quest.category, "desc": quest.desc, "pack": quest.pack}
             return (self.logic.norm(values[column]), quest.num or 0)
 
@@ -690,9 +796,11 @@ class App(object):
             enabled = quest.stem not in self.disabled
             slot = slots.get(quest.stem)
             slot_text = "-" if not enabled else "?" if slot is None else (
-                "FORA (#%d)" % slot if slot > maximum - 1 else "#%d" % slot)
+                self.t("slot_over", slot) if slot > maximum - 1 else "#%d" % slot)
+            q_name = quest.format_display_name(ui_lang)
+            q_loc = self.logic.loc_short(quest.location, ui_lang)
             values = ["☑" if enabled else "☐", quest.qid or quest.stem,
-                      quest.display_name, self.logic.loc_short(quest.location),
+                      q_name, q_loc,
                       quest.category.replace("_", " ").title(), quest.desc.replace("\n", " "),
                       quest.pack, slot_text]
             row = QTreeWidgetItem(values)
@@ -707,9 +815,9 @@ class App(object):
                 self._tint_row(row, self.theme["good"], 26, len(self.COLS))
             if enabled and not quest.title:
                 row.setForeground(2, QColor(self.theme["noname"]))
-            tooltip = quest.display_name
+            tooltip = q_name
             if quest.location:
-                tooltip += "\n[%s] %s" % (quest.location, self.logic.loc_short(quest.location))
+                tooltip += "\n[%s] %s" % (quest.location, q_loc)
             if quest.desc:
                 tooltip += "\n\n" + quest.desc
             for column in range(2, 7):
@@ -721,9 +829,8 @@ class App(object):
         self.tree.verticalScrollBar().setValue(scroll)
 
         enabled_count = sum(1 for quest in self.quests if quest.stem not in self.disabled)
-        text = ("Ativas: %d   |   Cabem: %d   |   Excedem o limite: %d   |   "
-                "Desativadas: %d   |   Visíveis: %d" % (
-                    enabled_count, self.capacity(), over, len(self.quests) - enabled_count, shown))
+        text = self.t("summary_bar", enabled_count, self.capacity(), over,
+                      len(self.quests) - enabled_count, shown)
         self.lbl_sum.setText(text)
         self.lbl_sum.setStyleSheet("color: %s; background: transparent;" %
                                    (self.theme["bad"] if over else self.theme["good"]))
@@ -791,13 +898,13 @@ class App(object):
     def disable_overflow(self):
         slots, over = self.compute_slots()
         if not over:
-            QMessageBox.information(self.root, "Excedentes",
-                                    "Nenhuma side op ativa excede o limite.")
+            QMessageBox.information(self.root, self.t("title_overflow"),
+                                    self.t("msg_no_overflow"))
             return
         maximum = int(self.v_qmax.get())
         answer = QMessageBox.question(
-            self.root, "Excedentes",
-            "Desativar as %d side ops ativas de maior ID que nao cabem no limite?" % over,
+            self.root, self.t("title_overflow"),
+            self.t("msg_confirm_overflow", over),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if answer != QMessageBox.Yes:
             return
@@ -811,25 +918,32 @@ class App(object):
         self.refresh()
 
     def on_select(self):
+        ui_lang = self.v_ui_lang.get()
         selected = self._selected_keys()
         if len(selected) == 1:
             quest = self.qmap.get(selected[0])
             if quest:
-                text = quest.display_name + "\n\n"
-                text += (quest.desc or "(sem descrição encontrada nos .mgsv informados)") + "\n\n"
+                text = quest.format_display_name(ui_lang) + "\n\n"
+                text += (quest.desc or self.t("detail_no_desc")) + "\n\n"
                 if quest.location:
-                    description = self.logic.loc_long(quest.location)
-                    text += "Local: %s [%s]%s\n" % (
-                        self.logic.loc_short(quest.location), quest.location,
-                        " - " + description if description else "")
+                    description = self.logic.loc_long(quest.location, ui_lang)
+                    text += self.t(
+                        "detail_location",
+                        self.logic.loc_short(quest.location, ui_lang),
+                        quest.location,
+                        " - " + description if description else "",
+                    )
                 if quest.category:
-                    text += "Categoria: %s\n" % quest.category.replace("_", " ").title()
-                text += "Arquivo: %s.lua%s" % (
-                    quest.stem, ("   |   Pacote: " + quest.pack) if quest.pack else "")
+                    text += self.t("detail_category", quest.category.replace("_", " ").title())
+                text += self.t(
+                    "detail_file",
+                    quest.stem,
+                    (self.t("detail_pack_sep") + quest.pack) if quest.pack else "",
+                )
             else:
                 text = ""
         elif len(selected) > 1:
-            text = "%d side ops selecionadas (barra de espaço alterna ativa/desativada)." % len(selected)
+            text = self.t("detail_multi_select", len(selected))
         else:
             text = ""
         self.detail.setPlainText(text)
@@ -837,21 +951,22 @@ class App(object):
     def save(self):
         qdir = self.quests_dir()
         if not qdir or not os.path.isdir(qdir):
-            QMessageBox.critical(self.root, "Salvar",
-                                 "Defina a pasta MGS_TPP\\mod (com a subpasta quests).")
+            QMessageBox.critical(self.root, self.t("title_save"),
+                                 self.t("msg_save_no_mod"))
             return
         self.fix_groups()
         self.refresh()
         try:
             path = self.logic.write_disabled_file(qdir, self.disabled)
         except OSError as error:
-            QMessageBox.critical(self.root, "Salvar", "Nao consegui gravar:\n%s" % error)
+            QMessageBox.critical(self.root, self.t("title_save"),
+                                 self.t("msg_save_error", error))
             return
-        self.status.setText("Salvo: %s (%d desativadas). Reinicie o jogo para aplicar." %
-                            (path, len(self.disabled)))
+        self._status_state = ("saved", path, len(self.disabled))
+        self._update_status_text()
         QMessageBox.information(
-            self.root, "Salvar", "Lista salva em:\n%s\n\n%d side ops desativadas.\n"
-            "Reinicie o jogo para aplicar." % (path, len(self.disabled)))
+            self.root, self.t("title_save"),
+            self.t("msg_saved", path, len(self.disabled)))
 
 
 class IdTool(QDialog):
@@ -862,7 +977,6 @@ class IdTool(QDialog):
         self.app = app
         self.logic = app.logic
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
-        self.setWindowTitle("Conflitos de ID / Trocar ID")
         self.resize(1180, 760)
         self.setWindowModality(Qt.NonModal)
         self.files = []
@@ -875,19 +989,23 @@ class IdTool(QDialog):
         self.dropped = set()
         self.plan = {}
         self._build_ui()
+        self.apply_language(do_refresh=False)
         self.apply_theme()
         self.analyze(quiet=True)
+
+    def t(self, key, *args):
+        return self.app.t(key, *args)
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(5)
-        files_group = QGroupBox("1) .mgsv que você quer verificar / corrigir")
-        files_group.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
-        files_layout = QVBoxLayout(files_group)
+        self.files_group = QGroupBox()
+        self.files_group.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        files_layout = QVBoxLayout(self.files_group)
         file_actions = QHBoxLayout()
-        self._button("Escolher .mgsv...", self.pick_files, file_actions)
-        self._button("Remover selecionado", self.remove_file, file_actions)
+        self.btn_pick = self._button("", self.pick_files, file_actions)
+        self.btn_remove = self._button("", self.remove_file, file_actions)
         self.lbl_mod = QLabel()
         self.lbl_mod.setWordWrap(False)
         self.lbl_mod.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -898,7 +1016,7 @@ class IdTool(QDialog):
         self.lst.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.lst.setMaximumHeight(74)
         files_layout.addWidget(self.lst)
-        layout.addWidget(files_group)
+        layout.addWidget(self.files_group)
 
         self.banner = QLabel()
         self.banner.setWordWrap(True)
@@ -906,39 +1024,37 @@ class IdTool(QDialog):
         self.banner.setContentsMargins(10, 7, 10, 7)
         layout.addWidget(self.banner)
 
-        ids_group = QGroupBox("2) Escolher IDs livres (só se houver conflito)")
-        ids_layout = QVBoxLayout(ids_group)
+        self.ids_group = QGroupBox()
+        ids_layout = QVBoxLayout(self.ids_group)
         actions = QGridLayout()
         actions.setHorizontalSpacing(6)
-        actions.addWidget(QLabel("Faixa para novos IDs:"), 0, 0)
+        self.lbl_range = QLabel()
+        actions.addWidget(self.lbl_range, 0, 0)
         self.v_lo = Value(int(self.app.cfg.get("id_lo", 30360)))
         self.v_hi = Value(int(self.app.cfg.get("id_hi", 30399)))
         self.lo_spin = App._spin(10000, 99999, self.v_lo)
         self.hi_spin = App._spin(10000, 99999, self.v_hi)
         actions.addWidget(self.lo_spin, 0, 1)
-        actions.addWidget(QLabel("até"), 0, 2)
+        self.lbl_to = QLabel()
+        actions.addWidget(self.lbl_to, 0, 2)
         actions.addWidget(self.hi_spin, 0, 3)
-        self._button("Conferir de novo", self.analyze, actions, 0, 4)
-        self._button("Sugerir IDs livres", lambda: self.assign_all(), actions, 0, 5)
-        keep_button = QPushButton("Manter só esta cópia (repetida)")
-        keep_button.clicked.connect(self.keep_only_selected)
-        actions.addWidget(keep_button, 1, 0, 1, 6)
+        self.btn_recheck = self._button("", self.analyze, actions, 0, 4)
+        self.btn_suggest = self._button("", lambda: self.assign_all(), actions, 0, 5)
+        self.btn_keep_copy = QPushButton()
+        self.btn_keep_copy.clicked.connect(self.keep_only_selected)
+        actions.addWidget(self.btn_keep_copy, 1, 0, 1, 6)
         ids_layout.addLayout(actions)
-        self.lbl_info = QLabel(
-            "A conferência compara as side ops dos .mgsv escolhidos com as instaladas em mod\\quests "
-            "(pasta mod da tela principal) e entre si. IDs baixos entram antes do corte do limite do save; "
-            "a faixa padrão 30360–30399 estava sem dono na wiki quando conferi. Clique em Manter/Trocar "
-            "para alternar; dois cliques em Novo ID para digitar um número.")
+        self.lbl_info = QLabel()
         self.lbl_info.setWordWrap(True)
         self.lbl_info.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         ids_layout.addWidget(self.lbl_info)
-        layout.addWidget(ids_group)
+        layout.addWidget(self.ids_group)
 
         self.tree = QTreeWidget()
         self.tree.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         self.tree.setColumnCount(len(self.COLS))
-        self.tree.setHeaderLabels(["Ação", "ID", "Nome", "Arquivo", "Pacote .mgsv",
-                                   "Situação", "Novo ID", "Slot previsto"])
+        self.tree.setRootIsDecorated(False)
+        self.tree.setIndentation(0)
         self.tree.setSelectionMode(QTreeWidget.SingleSelection)
         self.tree.setColumnWidth(0, 82)
         self.tree.setColumnWidth(1, 66)
@@ -952,36 +1068,61 @@ class IdTool(QDialog):
         self.tree.itemDoubleClicked.connect(self.on_double)
         layout.addWidget(self.tree, 1)
 
-        output_group = QGroupBox("3) Onde salvar os .mgsv corrigidos")
-        output_layout = QHBoxLayout(output_group)
-        self.default_out = os.path.join(self.logic.get_base_path(), "pacotes_corrigidos")
+        self.output_group = QGroupBox()
+        output_layout = QHBoxLayout(self.output_group)
+        self.default_out = os.path.join(self.logic.get_base_path(), self.t("id_default_out_dir"))
         self.v_out = Value(self.app.cfg.get("id_out") or self.default_out)
         self.out_entry = QLineEdit(self.v_out.get())
         self.out_entry.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.out_entry.textChanged.connect(self.v_out.set)
         self.v_out.changed.connect(self.out_entry.setText)
         output_layout.addWidget(self.out_entry, 1)
-        self._button("Procurar...", self.pick_out, output_layout)
-        self._button("Pasta do programa", lambda: self.v_out.set(self.default_out), output_layout)
-        layout.addWidget(output_group)
+        self.btn_out_browse = self._button("", self.pick_out, output_layout)
+        self.btn_prog_dir = self._button("", self._set_program_out_dir, output_layout)
+        layout.addWidget(self.output_group)
         footer = QHBoxLayout()
         self.lbl = QLabel()
         footer.addWidget(self.lbl, 1)
-        self._button("Ajuda", self.show_help, footer)
-        self._button("Gerar .mgsv corrigidos", self.generate, footer)
+        self.btn_help = self._button("", self.show_help, footer)
+        self.btn_generate = self._button("", self.generate, footer)
         layout.addLayout(footer)
+
+    def _set_program_out_dir(self):
+        self.default_out = os.path.join(self.logic.get_base_path(), self.t("id_default_out_dir"))
+        self.v_out.set(self.default_out)
+
+    def apply_language(self, do_refresh=True):
+        self.setWindowTitle(self.t("id_title"))
+        self.files_group.setTitle(self.t("id_grp_files"))
+        self.btn_pick.setText(self.t("id_btn_pick"))
+        self.btn_remove.setText(self.t("id_btn_remove"))
+        self.ids_group.setTitle(self.t("id_grp_ids"))
+        self.lbl_range.setText(self.t("id_lbl_range"))
+        self.lbl_to.setText(self.t("id_lbl_to"))
+        self.btn_recheck.setText(self.t("id_btn_recheck"))
+        self.btn_suggest.setText(self.t("id_btn_suggest"))
+        self.btn_keep_copy.setText(self.t("id_btn_keep_copy"))
+        self.lbl_info.setText(self.t("id_lbl_info"))
+        self.tree.setHeaderLabels([
+            self.t("id_col_action"), self.t("id_col_id"), self.t("id_col_name"),
+            self.t("id_col_file"), self.t("id_col_pack"), self.t("id_col_status"),
+            self.t("id_col_new"), self.t("id_col_slot"),
+        ])
+        self.output_group.setTitle(self.t("id_grp_out"))
+        self.btn_out_browse.setText(self.t("browse"))
+        self.btn_prog_dir.setText(self.t("id_btn_prog_dir"))
+        self.btn_help.setText(self.t("id_btn_help"))
+        self.btn_generate.setText(self.t("id_btn_generate"))
+        qdir = self.app.quests_dir()
+        has_mod = bool(qdir and os.path.isdir(qdir))
+        self.lbl_mod.setText((self.t("id_lbl_comparing") + qdir) if has_mod
+                             else self.t("id_lbl_no_mod"))
+        if do_refresh:
+            self.refresh()
 
     def show_help(self):
         QMessageBox.information(
-            self, "Ajuda - Conflitos / Trocar ID",
-            "1. Escolha os arquivos .mgsv que deseja conferir. Se a pasta mod estiver "
-            "configurada na tela principal, a comparação também inclui as missões instaladas.\n\n"
-            "2. Linhas vermelhas serão geradas com outro ID; clique em Manter/Trocar para "
-            "alternar a decisão. Para missões repetidas com IDs diferentes, selecione a cópia "
-            "que deseja conservar e use “Manter só esta cópia”.\n\n"
-            "3. Ajuste a faixa de IDs e use “Sugerir IDs livres”, ou dê duplo clique na célula "
-            "Novo ID para informar um número manualmente.\n\n"
-            "4. Escolha a pasta de saída e clique em “Gerar .mgsv corrigidos”.")
+            self, self.t("id_help_title"), self.t("id_help_body"))
 
     @staticmethod
     def _button(text, callback, layout, row=None, column=None):
@@ -1006,7 +1147,7 @@ class IdTool(QDialog):
 
     def pick_files(self):
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Escolha o(s) .mgsv a verificar", "", "MGSV mod (*.mgsv);;Todos os arquivos (*)")
+            self, self.t("id_dlg_pick_files"), "", self.t("id_filter_mgsv"))
         for path in files:
             if path not in self.files:
                 self.files.append(path)
@@ -1025,7 +1166,7 @@ class IdTool(QDialog):
         self.lst.addItems(self.files)
 
     def pick_out(self):
-        directory = QFileDialog.getExistingDirectory(self, "Pasta de saída", self.v_out.get())
+        directory = QFileDialog.getExistingDirectory(self, self.t("id_dlg_pick_out"), self.v_out.get())
         if directory:
             self.v_out.set(directory)
 
@@ -1033,8 +1174,8 @@ class IdTool(QDialog):
         app = self.app
         qdir = app.quests_dir()
         self.has_mod = bool(qdir and os.path.isdir(qdir))
-        self.lbl_mod.setText(("Comparando com: " + qdir) if self.has_mod
-                             else "Pasta mod não definida na tela principal")
+        self.lbl_mod.setText((self.t("id_lbl_comparing") + qdir) if self.has_mod
+                             else self.t("id_lbl_no_mod"))
         self.packs = [self.logic.PackIndex(path) for path in self.files]
         self.bad = [pack.name for pack in self.packs if not pack.quests]
         self.items = self.logic.collect_items(
@@ -1060,9 +1201,8 @@ class IdTool(QDialog):
         self.refresh()
         if self.bad and not quiet:
             QMessageBox.warning(
-                self, "Conflitos / Trocar ID",
-                "Nenhuma side op (GameDir/mod/quests/*.lua) encontrada em:\n" +
-                "\n".join(self.bad))
+                self, self.t("id_title"),
+                self.t("id_warn_no_quests") + "\n".join(self.bad))
 
     def kept_key(self, group):
         key = self.dup_keep.get(group[0].norm)
@@ -1072,14 +1212,14 @@ class IdTool(QDialog):
         selection = self.tree.selectedItems()
         if not selection:
             QMessageBox.information(
-                self, "Repetidas", 'Clique primeiro numa linha marcada como "MESMA MISSÃO".')
+                self, self.t("id_title_dups"), self.t("id_msg_select_dup"))
             return
         key = str(selection[0].data(0, Qt.UserRole))
         item = self.plan[key]["item"] if key in self.plan else None
         group = self.dup_of.get(key)
         if not item or not group:
             QMessageBox.information(
-                self, "Repetidas", "Esta linha não tem cópia repetida (mesma missão com outro ID).")
+                self, self.t("id_title_dups"), self.t("id_msg_not_dup"))
             return
         if self.kept_key(group) == key:
             self.dup_keep.pop(group[0].norm, None)
@@ -1118,9 +1258,8 @@ class IdTool(QDialog):
                     missing += 1
         if missing:
             QMessageBox.warning(
-                self, "Sem IDs livres",
-                "A faixa informada não tem IDs livres suficientes (%d sem ID). Aumente a faixa." %
-                missing)
+                self, self.t("id_title_no_ids"),
+                self.t("id_msg_no_ids", missing))
         if refresh:
             self.refresh()
 
@@ -1152,9 +1291,10 @@ class IdTool(QDialog):
         return (title[:length - 1] + "…") if len(title) > length else title
 
     def _src(self, obj):
+        installed_word = self.t("installed")
         if obj.installed and not obj.packs:
-            return "instalada" + (" - %s" % obj.title_src if obj.title_src else "")
-        return obj.packs[0].name if obj.packs else "instalada"
+            return installed_word + (" - %s" % obj.title_src if obj.title_src else "")
+        return obj.packs[0].name if obj.packs else installed_word
 
     def _lab(self, obj):
         title = self._title(obj)
@@ -1163,7 +1303,8 @@ class IdTool(QDialog):
 
     def _where(self, obj):
         title = self._title(obj)
-        origin = " (instalada)" if obj.installed and not obj.packs else (
+        installed_word = self.t("installed")
+        origin = (" (%s)" % installed_word) if obj.installed and not obj.packs else (
             " (%s)" % obj.packs[0].name if obj.packs else "")
         return "%s%s%s" % (obj.stem, (' "%s"' % title) if title else "", origin)
 
@@ -1173,21 +1314,21 @@ class IdTool(QDialog):
             if item.key in self.dropped:
                 keeper = [obj for obj in duplicate_group
                           if obj.key == self.kept_key(duplicate_group)][0]
-                return "REPETIDA: não instale (fica %s)" % self._where(keeper)
+                return self.t("id_status_dup_drop", self._where(keeper))
             if not in_conflict:
-                return "MANTIDA (repetição resolvida)"
+                return self.t("id_status_dup_kept")
         duplicates = [obj for obj in self.dup_of.get(item.key, []) if obj is not item]
         if duplicate_group and self.kept_key(duplicate_group):
             duplicates = []
-        duplicate_text = ("MESMA MISSÃO com outro ID: " +
+        duplicate_text = (self.t("id_status_same_mission") +
                           ", ".join(self._where(obj) for obj in duplicates)) if duplicates else ""
         if not in_conflict:
             if duplicate_text:
                 return duplicate_text
-            return "ID livre (sem conflito)" + (
-                "; já instalada" if item.installed and item.packs else "")
+            return self.t("id_status_free_id") + (
+                self.t("id_status_already_installed") if item.installed and item.packs else "")
         others = [obj for obj in group if obj is not item]
-        text = "CONFLITA com " + ", ".join(self._where(obj) for obj in others)
+        text = self.t("id_status_conflicts") + ", ".join(self._where(obj) for obj in others)
         return text + ("  |  " + duplicate_text if duplicate_text else "")
 
     def set_banner(self, kind, text):
@@ -1203,16 +1344,14 @@ class IdTool(QDialog):
 
     def verdict(self):
         if not self.files:
-            return "idle", "Escolha um ou mais .mgsv para verificar se há conflito de ID."
+            return "idle", self.t("id_verdict_idle")
         if self.bad and len(self.bad) == len(self.files):
-            return "warn", ("Nenhuma side op encontrada nos arquivos escolhidos "
-                            "(esperado: GameDir/mod/quests/*.lua dentro do .mgsv).")
+            return "warn", self.t("id_verdict_bad_all")
         incomplete = ""
         if not self.has_mod:
-            incomplete = ("\nAtenção: a pasta mod não está definida na tela principal, então comparei só "
-                          "os arquivos escolhidos entre si, não com o que já está instalado.")
+            incomplete = self.t("id_verdict_no_mod")
         if self.bad:
-            incomplete += "\nSem side ops (ignorados): " + ", ".join(self.bad)
+            incomplete += self.t("id_verdict_ignored") + ", ".join(self.bad)
         pack_conflicts = dict((num, group) for num, group in self.conflicts.items()
                               if any(item.packs for item in group))
         duplicate_lines, resolved = [], []
@@ -1220,29 +1359,28 @@ class IdTool(QDialog):
             kept = self.kept_key(group)
             if kept:
                 keeper = [obj for obj in group if obj.key == kept][0]
-                resolved.append("instale só %s; não instale %s" % (
-                    self._lab(keeper), ", ".join(self._lab(obj) for obj in group if obj is not keeper)))
+                resolved.append(self.t(
+                    "id_verdict_install_only",
+                    self._lab(keeper),
+                    ", ".join(self._lab(obj) for obj in group if obj is not keeper),
+                ))
                 continue
             duplicate_lines.append(" = ".join(self._lab(item) for item in group))
         duplicate_text = ""
         if duplicate_lines:
-            duplicate_text = ("\n⚠ MESMA MISSÃO com ID diferente (%d): o conteúdo é igual, só o ID mudou. "
-                              "Instalar as duas faz a missão aparecer duas vezes e gasta slots a mais; "
-                              "mantenha só uma.\n%s" %
-                              (len(duplicate_lines), "\n".join(duplicate_lines)))
+            duplicate_text = self.t("id_verdict_dup_header",
+                                    len(duplicate_lines), "\n".join(duplicate_lines))
         if resolved:
-            duplicate_text += "\n✔ Repetição resolvida por você: " + " | ".join(resolved)
+            duplicate_text += self.t("id_verdict_dup_resolved") + " | ".join(resolved)
         pack_conflicts = dict((num, group) for num, group in pack_conflicts.items()
                               if any(item.key not in self.dropped for item in group))
         if not pack_conflicts:
             checked = sum(1 for item in self.items if item.packs and item.key not in self.dropped)
             if duplicate_lines:
-                return "warn", ("Sem conflito de ID (%d side op(s) verificada(s)), mas há repetição.%s%s" %
-                                (checked, duplicate_text, incomplete))
+                return "warn", self.t("id_verdict_no_conflict_dups",
+                                      checked, duplicate_text, incomplete)
             kind = "ok" if self.has_mod else "warn"
-            return kind, ("✔ Nenhum conflito de ID (%d side op(s) verificada(s)). "
-                          "Pode instalar via Snakebite normalmente.%s%s" %
-                          (checked, duplicate_text, incomplete))
+            return kind, self.t("id_verdict_ok", checked, duplicate_text, incomplete)
         lines = []
         for number in sorted(pack_conflicts):
             group = pack_conflicts[number]
@@ -1250,10 +1388,9 @@ class IdTool(QDialog):
                 "%s%s [%s]" % (item.stem, (' "%s"' % self._title(item)) if item.title else "",
                                self._src(item)) for item in group)))
             if len(set(item.title for item in group if item.title)) > 1:
-                lines.append("   ↳ são missões DIFERENTES que usam o mesmo ID")
-        return "bad", ("✖ CONFLITO em %d ID(s): não instale esses .mgsv como estão. "
-                       "Gere a versão corrigida abaixo.\n%s%s%s" %
-                       (len(pack_conflicts), "\n".join(lines), duplicate_text, incomplete))
+                lines.append(self.t("id_verdict_diff_missions"))
+        return "bad", self.t("id_verdict_conflict",
+                             len(pack_conflicts), "\n".join(lines), duplicate_text, incomplete)
 
     def refresh(self):
         self.tree.clear()
@@ -1266,11 +1403,11 @@ class IdTool(QDialog):
             plan = self.plan[item.key]
             group = self.conflicts.get(item.num, [])
             if item.key in self.dropped:
-                action = "Ignorar"
+                action = self.t("id_act_ignore")
             elif plan["change"]:
-                action = "Trocar →"
+                action = self.t("id_act_change")
             else:
-                action = "Manter"
+                action = self.t("id_act_keep")
             target = plan["new"] if plan["change"] and plan["new"] else (
                 item.num if item.packs else None)
             if item.key in self.dropped:
@@ -1278,10 +1415,10 @@ class IdTool(QDialog):
             slot = self.slot_of(target) if target else None
             slot_text = ""
             if slot:
-                slot_text = ("FORA (#%d)" % slot[0]) if slot[1] else "#%d" % slot[0]
+                slot_text = self.t("slot_over", slot[0]) if slot[1] else "#%d" % slot[0]
             row = QTreeWidgetItem([
-                action, item.qid or "?", item.title or "(sem nome)", item.stem + ".lua",
-                item.packs[0].name if item.packs else "instalada",
+                action, item.qid or "?", item.title or self.t("unnamed"), item.stem + ".lua",
+                item.packs[0].name if item.packs else self.t("installed"),
                 self.status_of(item, conflict, group),
                 ("q%05d" % plan["new"]) if plan["new"] else "", slot_text])
             row.setData(0, Qt.UserRole, item.key)
@@ -1307,9 +1444,9 @@ class IdTool(QDialog):
         if not self.files:
             self.lbl.setText("")
         else:
-            message = "%d side op(s) a trocar de ID" % count
+            message = self.t("id_summary_to_change", count)
             if stuck:
-                message += "  |  %d instalada(s) sem .mgsv mantêm o ID" % len(stuck)
+                message += self.t("id_summary_stuck", len(stuck))
             self.lbl.setText(message)
             self.lbl.setStyleSheet("color: %s; background: transparent;" %
                                    (theme["bad"] if kind == "bad" else theme["good"]))
@@ -1337,12 +1474,13 @@ class IdTool(QDialog):
         plan = self.plan[key]
         initial = plan["new"] or self.free_id(exclude=key) or 30360
         number, accepted = QInputDialog.getInt(
-            self, "Novo ID", "Número do novo ID (5 dígitos, ex.: 30360):",
+            self, self.t("id_dlg_new_id_title"), self.t("id_dlg_new_id_prompt"),
             initial, 10000, 99999)
         if not accepted:
             return
         if number in self.used_ids(exclude=key):
-            QMessageBox.warning(self, "Novo ID", "O ID q%05d já está em uso." % number)
+            QMessageBox.warning(self, self.t("id_dlg_new_id_title"),
+                                self.t("id_dlg_id_in_use", number))
             return
         plan["change"], plan["new"] = True, number
         self.refresh()
@@ -1351,25 +1489,25 @@ class IdTool(QDialog):
         todo = [plan for plan in self.plan.values()
                 if plan["change"] and plan["item"].key not in self.dropped]
         if not self.files:
-            QMessageBox.information(self, "Gerar", "Escolha um ou mais .mgsv primeiro.")
+            QMessageBox.information(self, self.t("id_title_generate"), self.t("id_gen_no_files"))
             return
         if not todo:
             QMessageBox.information(
-                self, "Gerar", "Nenhuma side op marcada para trocar de ID.\n"
-                "(Sem conflitos: instale o .mgsv original pelo Snakebite.)")
+                self, self.t("id_title_generate"), self.t("id_gen_no_todo"))
             return
         if any(not plan["new"] for plan in todo):
             QMessageBox.warning(
-                self, "Gerar", 'Há side ops marcadas sem novo ID. Use "Sugerir IDs livres".')
+                self, self.t("id_title_generate"), self.t("id_gen_missing_new"))
             return
         output = self.v_out.get().strip().strip('"')
         if not output:
-            QMessageBox.warning(self, "Gerar", "Defina a pasta de saída.")
+            QMessageBox.warning(self, self.t("id_title_generate"), self.t("id_gen_no_out"))
             return
         try:
             os.makedirs(output, exist_ok=True)
         except OSError as error:
-            QMessageBox.critical(self, "Gerar", "Não consegui criar a pasta de saída:\n%s" % error)
+            QMessageBox.critical(self, self.t("id_title_generate"),
+                                 self.t("id_gen_mkdir_err", error))
             return
         try:
             self.app.cfg["id_lo"], self.app.cfg["id_hi"] = int(self.v_lo.get()), int(self.v_hi.get())
@@ -1382,6 +1520,7 @@ class IdTool(QDialog):
         for plan in todo:
             by_pack.setdefault(plan["item"].packs[0].path, []).append(plan)
         report = []
+        ui_lang = self.app.v_ui_lang.get()
         for path, plans in by_pack.items():
             mapping = dict((plan["item"].stem,
                             self.logic.with_number(plan["item"].stem, plan["new"]))
@@ -1392,28 +1531,24 @@ class IdTool(QDialog):
                 output, base + "_" + "_".join(self.logic.qid_of(number)
                                                for number in mapping.values()) + ".mgsv")
             if os.path.abspath(out_path) == os.path.abspath(path):
-                report.append("ERRO: a saída seria o próprio arquivo de origem (%s). "
-                              "Escolha outra pasta." % path)
+                report.append(self.t("id_gen_same_file", path))
                 continue
             try:
-                warnings = self.logic.renumber_mgsv(path, mapping, out_path)
+                warnings = self.logic.renumber_mgsv(path, mapping, out_path, ui_lang=ui_lang)
             except Exception as error:
-                report.append("ERRO em %s: %s" % (os.path.basename(path), error))
+                report.append(self.t("id_gen_err", os.path.basename(path), error))
                 continue
             report.append("OK  %s\n    %s" % (
                 out_path, "; ".join("%s -> %s" % (self.logic.qid_of(old),
                                                   self.logic.qid_of(new))
                                     for old, new in mapping.items())))
-            report.extend("    AVISO: " + warning for warning in warnings)
-        report.extend(["", "Próximos passos: no Snakebite, desinstale o pacote antigo e instale o "
-                       "novo .mgsv. Depois, na tela principal, use Recarregar.",
-                       "Obs.: o progresso salvo da missão antiga fica ligado ao ID antigo; a "
-                       "renumerada conta como missão nova."])
+            report.extend(self.t("id_gen_warning_prefix") + warning for warning in warnings)
+        report.extend(["", self.t("id_gen_next_steps"), self.t("id_gen_save_note")])
         self.show_report("\n".join(report), output)
 
     def show_report(self, text, folder=None):
         dialog = QDialog(self)
-        dialog.setWindowTitle("Resultado")
+        dialog.setWindowTitle(self.t("id_title_result"))
         dialog.resize(900, 420)
         layout = QVBoxLayout(dialog)
         box = QPlainTextEdit()
@@ -1422,10 +1557,10 @@ class IdTool(QDialog):
         layout.addWidget(box, 1)
         buttons = QHBoxLayout()
         if folder:
-            self._button("Abrir pasta de saída",
+            self._button(self.t("id_btn_open_out"),
                          lambda: self.logic.open_folder(folder), buttons)
         buttons.addStretch(1)
-        self._button("Fechar", dialog.accept, buttons)
+        self._button(self.t("id_btn_close"), dialog.accept, buttons)
         layout.addLayout(buttons)
         dialog.setStyleSheet(self.app.root.styleSheet() + """
             QDialog { background-color: %s; }

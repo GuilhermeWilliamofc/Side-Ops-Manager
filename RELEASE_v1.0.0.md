@@ -1,158 +1,161 @@
+🌐 **Available in:** 🇺🇸 [English](RELEASE_v1.0.0.md) | 🇧🇷 [Português (Brasil)](RELEASE_v1.0.0.pt-BR.md)
+
 # Side Ops Manager v1.0.0
 
-**Lançamento inicial - 15 de dezembro de 2026**
+**Initial Release - December 15, 2026**
 
-Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
+Addon side ops manager for Metal Gear Solid V: The Phantom Pain with Infinite Heaven.
 
-## 🎯 O que é
+## 🎯 What It Is
 
-O Side Ops Manager resolve o problema de limite de missões no save do MGSV quando você tem muitas side ops addon instaladas. Ele permite escolher quais missões o Infinite Heaven deve registrar, mantendo tudo dentro do `TppDefine.QUEST_MAX`.
+Side Ops Manager solves MGSV's save mission limit issue when you have many addon side ops installed. It lets you choose which missions Infinite Heaven should register, keeping everything within `TppDefine.QUEST_MAX`.
 
-## ✨ Funcionalidades
+## ✨ Features
 
-### Gerenciamento de Side Ops
-- ✅ Visualização completa de todas as side ops addon instaladas
-- ✅ Ativação/desativação individual de missões
-- ✅ Exibição de nomes e descrições extraídos dos arquivos `.mgsv`
-- ✅ Sistema de busca avançado (ID, nome, descrição, local, categoria, pacote)
-- ✅ Calibração automática do limite via `ih_log.txt`
-- ✅ Detecção de grupos interdependentes (evita bugs "SortByFlags ... Activable==nil")
+### Side Ops Management
+- ✅ Full overview of all installed addon side ops
+- ✅ Individual enabling/disabling of missions
+- ✅ Displays mission names and descriptions extracted from `.mgsv` files
+- ✅ Advanced search (ID, name, description, location, category, pack)
+- ✅ Automatic limit calibration via `ih_log.txt`
+- ✅ Interdependent group detection (prevents `"SortByFlags ... Activable==nil"` bugs)
 
-### Detector e Corretor de Conflitos
-- ✅ Verificação de conflitos de ID antes da instalação
-- ✅ Comparação entre múltiplos arquivos `.mgsv` e side ops já instaladas
-- ✅ Detecção de missões duplicadas com IDs diferentes
-- ✅ Renumeração automática para IDs livres (faixa padrão: 30360-30399)
-- ✅ Geração de arquivos `.mgsv` corrigidos com:
-  - IDs renumerados
-  - Hashes de texto recalculados (todos os idiomas)
-  - `metadata.xml` atualizado
-- ✅ Preservação dos arquivos originais
+### Conflict Detector & Fixer
+- ✅ Pre-installation ID conflict checking
+- ✅ Compares across multiple `.mgsv` files and already installed side ops
+- ✅ Detects duplicate missions using different IDs
+- ✅ Automatic renumbering to free IDs (default range: `30360–30399`)
+- ✅ Generates fixed `.mgsv` files with:
+  - Renumbered IDs
+  - Recalculated text hashes (all languages)
+  - Updated `metadata.xml`
+- ✅ Preserves original files untouched
 
 ### Interface
-- ✅ Tema claro e escuro
-- ✅ Tamanho de fonte ajustável
-- ✅ Imagens temáticas do MGSV
-- ✅ Painéis redimensionáveis
-- ✅ Tooltips com texto completo
-- ✅ Preferências salvas automaticamente
+- ✅ English (default) and Brazilian Portuguese UI support, automatically saving your last chosen language
+- ✅ Light and dark themes
+- ✅ Adjustable font size
+- ✅ MGSV-themed background and icon
+- ✅ Resizable panels
+- ✅ Full-text tooltips
+- ✅ Preferences saved automatically
 
-## 📦 Arquivos do Release
+## 📦 Release Files
 
 ### Download
 
-Escolha uma das opções abaixo:
+Choose one of the options below:
 
-#### Opção 1: Executável Standalone (Recomendado)
-**📥 `SideOpsManager.exe`** - Não requer Python instalado
-- Interface gráfica completa
-- Pronto para usar
-- Tamanho: ~XX MB
+#### Option 1: Standalone Executable (Recommended)
+**📥 `SideOpsManager.exe`** — Does not require Python
+- Full graphical interface
+- Ready to use
+- Size: ~XX MB
 
-#### Opção 2: Código-Fonte
-**📥 Source code (zip/tar.gz)** - Para desenvolvedores
-- Requer Python 3.8+ e dependências
-- Inclui todos os arquivos do projeto
+#### Option 2: Source Code
+**📥 Source code (zip/tar.gz)** — For developers
+- Requires Python 3.8+ and dependencies
+- Includes all project files
 
 ---
 
-## 📋 Requisitos
+## 📋 Requirements
 
-### Para o Executável (SideOpsManager.exe)
-- ✅ Windows 7 ou superior
+### For the Executable (`SideOpsManager.exe`)
+- ✅ Windows 7 or later
 - ✅ Metal Gear Solid V: The Phantom Pain
-- ✅ Infinite Heaven mod instalado
-- ❌ **NÃO requer Python**
+- ✅ Infinite Heaven mod installed
+- ❌ **Does NOT require Python**
 
-### Para o Código-Fonte
-- Python 3.8 ou superior
+### For Source Code
+- Python 3.8 or higher
 - PyQt5 >= 5.15.11
 - Pillow >= 10.0.0
 - Metal Gear Solid V: The Phantom Pain
-- Infinite Heaven mod instalado
+- Infinite Heaven mod installed
 
-## 🚀 Instalação
+## 🚀 Installation
 
-### Usando o Executável (Mais Fácil)
+### Using the Executable (Easiest)
 
-1. **Baixe o executável:**
-   - Baixe `SideOpsManager.exe` desta página de release
+1. **Download the executable:**
+   - Download `SideOpsManager.exe` from this release page
 
-2. **Aplique o patch no Infinite Heaven:**
-   - Faça backup de `MGS_TPP\mod\modules\InfQuest.lua`
-   - Substitua pelo `InfQuest.lua` incluído no release
+2. **Patch Infinite Heaven:**
+   - Back up `MGS_TPP\mod\modules\InfQuest.lua`
+   - Replace it with the `InfQuest.lua` included in the release
 
-3. **Execute:**
-   - Clique duas vezes em `SideOpsManager.exe`
-   - Pronto!
+3. **Run:**
+   - Double-click `SideOpsManager.exe`
+   - Done!
 
-### Usando o Código-Fonte
+### Using Source Code
 
-1. **Baixe o código-fonte:**
-   - Baixe `Source code (zip)` ou clone o repositório
+1. **Download the source code:**
+   - Download `Source code (zip)` or clone the repository
 
-2. **Instale as dependências:**
+2. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Aplique o patch no Infinite Heaven:**
-   - Faça backup de `MGS_TPP\mod\modules\InfQuest.lua`
-   - Substitua pelo `InfQuest.lua` incluído
+3. **Patch Infinite Heaven:**
+   - Back up `MGS_TPP\mod\modules\InfQuest.lua`
+   - Replace it with the included `InfQuest.lua`
 
-4. **Execute:**
+4. **Run:**
    ```bash
    python side_ops_manager.py
    ```
-   Ou use `iniciar.bat` no Windows
+   Or use `iniciar.bat` on Windows
 
-## 📖 Uso Básico
+## 📖 Basic Usage
 
-1. Configure a pasta `MGS_TPP\mod` e a localização dos arquivos `.mgsv`
-2. Clique em "Calibrar pelo ih_log.txt..." para ajustar o limite automaticamente
-3. Desmarque as side ops que não quer ativar até "Excedem o limite" chegar a 0
-4. Clique em "Salvar"
-5. Reinicie o jogo
+1. Set your `MGS_TPP\mod` folder and `.mgsv` files location
+2. Click `"Calibrate from ih_log.txt..."` to automatically adjust the limit
+3. Uncheck the side ops you don't want active until `"Over limit"` reaches `0`
+4. Click `"Save disabled list"`
+5. Restart the game
 
-## 🔍 Verificação de Conflitos
+## 🔍 Conflict Checking
 
-Antes de instalar novos pacotes de side ops:
+Before installing new side op packs:
 
-1. Abra "Conflitos / Trocar ID..."
-2. Selecione os arquivos `.mgsv` que pretende instalar
-3. Verifique o resultado:
-   - **VERDE** = Pode instalar normalmente
-   - **VERMELHO** = Conflitos detectados, gere versão corrigida
-   - **LARANJA** = Aviso de duplicatas ou verificação parcial
-4. Se houver conflitos, clique em "Gerar .mgsv corrigidos"
-5. Instale os arquivos corrigidos via Snakebite
+1. Open `"Conflicts / Change ID..."`
+2. Select the `.mgsv` files you want to install
+3. Check the result:
+   - **GREEN** = Safe to install normally
+   - **RED** = Conflicts detected, generate fixed version
+   - **ORANGE** = Duplicate warning or partial check
+4. If conflicts exist, click `"Generate fixed .mgsv"`
+5. Install the fixed files via Snakebite
 
-## 🐛 Problemas Conhecidos
+## 🐛 Known Issues
 
-- O progresso salvo de missões renumeradas é perdido (a missão renumerada conta como nova)
-- Alguns arquivos dentro dos pacotes podem referenciar o ID antigo (o programa alertará)
-- O patch do `InfQuest.lua` precisa ser reaplicado ao atualizar o Infinite Heaven
+- Saved progress for renumbered missions is lost (a renumbered mission counts as a new mission)
+- Some files inside `.mgsv` packs may still reference the old ID (the program will warn you)
+- The `InfQuest.lua` patch must be reapplied whenever you update Infinite Heaven
 
-## ⚠️ Avisos
+## ⚠️ Warnings
 
-- **SEMPRE faça backup** dos seus arquivos antes de usar
-- Teste as side ops renumeradas no jogo após a instalação
-- Verifique o `ih_log.txt` após salvar para confirmar que não há erros
+- **ALWAYS back up** your files before using
+- Test renumbered side ops in-game after installation
+- Check `ih_log.txt` after saving to confirm there are no errors
 
-## 🛠️ Notas Técnicas
+## 🛠️ Technical Notes
 
-- Usa os mesmos algoritmos de hash de texto que o jogo MGSV
-- Suporta 8 idiomas (eng, fre, ger, ita, jpn, por, rus, spa)
-- Lista de desativadas salva em `MGS_TPP\mod\quests\ih_disabled_quests.lua`
-- Backup automático em `ih_disabled_quests_backup.txt`
+- Uses the exact same text hashing algorithms as MGSV
+- Supports 8 mission text languages (`eng`, `fre`, `ger`, `ita`, `jpn`, `por`, `rus`, `spa`)
+- Disabled list saved to `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+- Automatic backup saved to `ih_disabled_quests_backup.txt`
 
-## 🙏 Créditos e Agradecimentos
+## 🙏 Credits & Acknowledgments
 
-- **Infinite Heaven mod** - O `InfQuest.lua` incluído é uma versão modificada do mod original
-- Interface baseada em PyQt5
+- **Infinite Heaven mod** — The included `InfQuest.lua` is a modified version of the original mod
+- GUI built with PyQt5
 
 ---
 
-**Primeira versão estável - Testada com múltiplos pacotes de side ops addon**
+**First stable release — Tested with multiple addon side op packs**
 
-Para reportar bugs ou sugerir melhorias, abra uma issue no repositório.
+To report bugs or suggest improvements, open an issue in the repository.

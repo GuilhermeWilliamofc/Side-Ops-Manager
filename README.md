@@ -8,194 +8,216 @@
 [![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/Side-Ops-Manager/v1.0.0/total?color=brightgreen&label=downloads)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/blob/main/LICENSE)
 
-Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
+🌐 **Available in:** 🇺🇸 [English](README.md) | 🇧🇷 [Português (Brasil)](README.pt-BR.md)
+
+Addon side ops manager for Metal Gear Solid V: The Phantom Pain with Infinite Heaven.
 
 </div>
 
-![Menu - Modo Claro](screenshots/menu_light_mode.png)
+![Menu - Light Mode](screenshots/menu_light_mode_english.png)
 
-## O que faz
+## Context & Problem
 
-O Side Ops Manager permite selecionar quais side ops addon o Infinite Heaven deve registrar, mantendo-se dentro do limite de missões do save do MGSV (`TppDefine.QUEST_MAX`).
+Metal Gear Solid V: The Phantom Pain has a hard save-file limit on the total number of registered Side Ops (`TppDefine.QUEST_MAX`, typically 250 slots, with vanilla Side Ops already occupying up to slot 168 — leaving around **81 addon slots**).
 
-**Principais funcionalidades:**
+When you install more addon Side Ops via Snakebite than fit inside that limit:
+- Infinite Heaven registers only the first missions up to `QUEST_MAX` (ordered by quest ID), while the remaining ones are ignored or fail with `ERROR QUEST_MAX` (`questIndex>TppDefine.QUEST_MAX`).
+- Without a manager, the only way to play the remaining missions is a tedious manual loop: finish the first batch, uninstall `.mgsv` packs in Snakebite, rebuild/reapply your game mods, install the next batch, and repeat every time you want to rotate missions.
 
-- Visualiza e gerencia todas as side ops addon instaladas
-- Exibe nomes e descrições extraídos dos arquivos `.mgsv`
-- Sistema de busca por ID, nome, descrição, local, categoria e pacote
-- Detecta e resolve conflitos de ID entre pacotes
-- Renumera automaticamente side ops em conflito
-- Interface com modo escuro/claro e fonte ajustável
-- Verifica grupos de missões interdependentes (evita bugs do tipo "SortByFlags ... Activable==nil")
+**How Side Ops Manager solves this:**
+- It uses a lightweight patch in `InfQuest.lua` that reads a list of quests to skip from `MGS_TPP\mod\quests\ih_disabled_quests.lua`.
+- You keep **all** of your `.mgsv` addon packs installed in Snakebite. Whenever you want to choose which missions appear in-game, just check/uncheck them in the app (staying within `QUEST_MAX`) and click **"Save disabled list"**.
+- Disabled missions are skipped when the game loads — **no Snakebite uninstall or mod rebuild required** — and the patch even preserves your saved completion state for disabled quests so re-enabling them later restores your progress.
 
-![Menu - Modo Escuro](screenshots/menu_dark_mode.png)
+## What It Does
 
-## Detector de Conflitos
+Side Ops Manager lets you choose which addon side ops Infinite Heaven should register, staying within MGSV's save mission limit (`TppDefine.QUEST_MAX`).
 
-A ferramenta inclui um verificador avançado de conflitos de ID:
+**Key features:**
 
-### Sem conflitos
-![Verificador - Sem Conflitos](screenshots/side_op_no_conflicts.png)
+- View and manage all installed addon side ops
+- Display mission names and descriptions extracted directly from `.mgsv` files (in any of the 8 game-supported languages)
+- Search by ID, name, description, location, category, and pack
+- Detect and resolve ID conflicts across packs
+- Automatically renumber conflicting side ops
+- Multilingual interface (English by default or Brazilian Portuguese, with your last choice saved automatically)
+- Dark/light theme interface with adjustable font size
+- Detect interdependent mission groups (prevents bugs like `"SortByFlags ... Activable==nil"`)
 
-### Com conflitos detectados
-![Verificador - Conflitos Encontrados](screenshots/side_op_conflicts.png)
+![Menu - Dark Mode](screenshots/menu_dark_mode_english.png)
 
-O sistema:
-- Compara IDs entre arquivos `.mgsv` antes da instalação
-- Detecta missões duplicadas com IDs diferentes
-- Renumera automaticamente para o próximo ID disponível (padrão: faixa 30360-30399)
-- Recalcula todos os hashes de texto para todos os idiomas
-- Gera novos arquivos `.mgsv` corrigidos sem alterar os originais
-- Atualiza o `metadata.xml` automaticamente
+## Conflict Detector
 
-## Download e Instalação
+The tool includes an advanced ID conflict checker:
 
-### Opção 1: Executável Pronto (Recomendado)
+### No conflicts
+![Checker - No Conflicts](screenshots/side_op_no_conflicts_english.png)
 
-**Mais fácil e rápido - não requer Python instalado**
+### Conflicts detected
+![Checker - Conflicts Found](screenshots/side_op_conflicts_english.png)
 
-1. **Baixe o executável:**
-   - Acesse a página de [Releases](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
-   - Baixe o arquivo `SideOpsManager.exe` da versão mais recente
+The system:
+- Compares IDs across `.mgsv` files before installation
+- Detects duplicate missions that use different IDs
+- Automatically renumbers to the next available ID (default range: `30360–30399`)
+- Recalculates all text hashes across all languages
+- Generates fixed `.mgsv` files without modifying the originals
+- Automatically updates `metadata.xml`
 
-2. **Aplique o patch no Infinite Heaven:**
-   - Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua`
-   - Substitua pelo `InfQuest.lua` incluído no release
-   - Este arquivo modificado lê a lista de side ops desativadas de `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+## Download and Installation
 
-3. **Execute:**
-   - Clique duas vezes em `SideOpsManager.exe`
-   - Pronto para usar!
+### Option 1: Standalone Executable (Recommended)
 
-### Opção 2: Executar do Código-Fonte
+**Fastest and easiest — does not require Python**
 
-**Para desenvolvedores ou quem prefere rodar via Python**
+1. **Download the executable:**
+   - Go to the [Releases](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases) page
+   - Download `SideOpsManager.exe` from the latest release
 
-**Requisitos:**
-- Python 3.8 ou superior
+2. **Patch Infinite Heaven:**
+   - Back up `MGS_TPP\mod\modules\InfQuest.lua`
+   - Replace it with the `InfQuest.lua` included in the release
+   - This modified file reads the disabled side ops list from `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+
+3. **Run:**
+   - Double-click `SideOpsManager.exe`
+   - Ready to use!
+
+### Option 2: Run from Source
+
+**For developers or users who prefer running via Python**
+
+**Requirements:**
+- Python 3.8 or higher
 - PyQt5 >= 5.15.11
 - Pillow >= 10.0.0
 
-**Instalação:**
+**Installation:**
 
-1. **Clone o repositório:**
+1. **Clone the repository:**
 ```bash
 git clone https://github.com/GuilhermeWilliamofc/Side-Ops-Manager.git
 cd Side-Ops-Manager
 ```
 
-2. **Instale as dependências:**
+2. **Install dependencies:**
 ```bash
 pip install -r requirements.txt
 ```
 
-3. **Aplique o patch no Infinite Heaven:**
-   - Faça backup do arquivo `MGS_TPP\mod\modules\InfQuest.lua`
-   - Substitua pelo `InfQuest.lua` incluído neste repositório
+3. **Patch Infinite Heaven:**
+   - Back up `MGS_TPP\mod\modules\InfQuest.lua`
+   - Replace it with the `InfQuest.lua` included in this repository
 
-**Executar:**
+**Run:**
 ```bash
 python side_ops_manager.py
 ```
-Ou use o `iniciar.bat` no Windows.
+Or use `iniciar.bat` on Windows.
 
-## Uso
+## Usage
 
-1. **Inicie o programa** (executável ou script Python)
+1. **Launch the program** (executable or Python script)
 
-2. **Configure os caminhos:**
-   - **Pasta MGS_TPP\mod:** Selecione a pasta `mod` do seu jogo (que contém a subpasta `quests`)
-   - **Pastas / arquivos .mgsv:** Indique onde estão os arquivos `.mgsv` (necessário para exibir nomes e descrições)
+2. **Configure paths:**
+   - **MGS_TPP\mod folder:** Select your game's `mod` folder (which contains the `quests` subfolder)
+   - **.mgsv folders / files:** Point to where your `.mgsv` files are stored (required to display mission names and descriptions)
 
-3. **Calibre o limite:**
-   - Clique em "Calibrar pelo ih_log.txt..." e selecione o arquivo `ih_log.txt`
-   - O programa ajustará automaticamente o slot inicial e o `QUEST_MAX`
+3. **Calibrate the limit:**
+   - Click `"Calibrate from ih_log.txt..."` and select your `ih_log.txt` file
+   - The program will automatically adjust the first addon slot and `QUEST_MAX`
 
-4. **Gerencie as side ops:**
-   - Desmarque as missões que não quer ativar
-   - O contador "Excedem o limite" mostra quantas missões precisam ser desativadas
-   - Use "Desativar excedentes do limite" para ajuste automático
-   - Clique em "Salvar"
+4. **Manage side ops:**
+   - Uncheck the missions you don't want active
+   - The `"Over limit"` counter shows how many missions need to be disabled
+   - Use `"Disable over-limit quests"` for automatic adjustment
+   - Click `"Save disabled list"`
 
-5. **Reinicie o jogo:**
-   - Verifique o `ih_log.txt` para confirmar: deve aparecer "disabled by ih_disabled_quests" e nenhum "ERROR QUEST_MAX"
+5. **Restart the game:**
+   - Check `ih_log.txt` to confirm: you should see `"disabled by ih_disabled_quests"` and no `"ERROR QUEST_MAX"`
 
-### Verificação de Conflitos
+### Checking for Conflicts
 
-1. Clique em "Conflitos / Trocar ID..."
-2. Selecione os arquivos `.mgsv` que pretende instalar
-3. O programa mostrará:
-   - **VERDE:** Sem conflitos, pode instalar normalmente
-   - **VERMELHO:** Conflitos detectados, gere a versão corrigida
-   - **LARANJA:** Verificação parcial ou missões duplicadas encontradas
-4. Para conflitos, ajuste os IDs sugeridos se necessário
-5. Clique em "Gerar .mgsv corrigidos" e escolha onde salvar
-6. Instale os novos arquivos via Snakebite
+1. Click `"Conflicts / Change ID..."`
+2. Select the `.mgsv` files you plan to install
+3. The program will display:
+   - **GREEN:** No conflicts, safe to install normally
+   - **RED:** Conflicts detected, generate the fixed version
+   - **ORANGE:** Partial check or duplicate missions found
+4. For conflicts, adjust the suggested IDs if needed
+5. Click `"Generate fixed .mgsv"` and choose an output folder
+6. Install the new files via Snakebite
 
-## Recursos Avançados
+## Advanced Features
 
-### Grupos Interdependentes
+### Interdependent Groups (Do Not Partially Disable Pack Series)
 
-O programa detecta automaticamente side ops que funcionam em conjunto (como a série `rlc_revenge_`). Estes grupos são ativados/desativados como um bloco único para evitar erros no jogo.
+> [!WARNING]
+> **Avoid disabling only part of a multi-mission pack or series.** Some Side Ops are queried together as a group by Infinite Heaven or mod scripts (via `TppQuest.IsCleard`). A classic example is the **`rlc_revenge_`** series (`rlc_revenge_q30325`–`q30329`): if you remove only some missions from the active list while leaving others enabled, the game receives `nil` for the missing quests and prints `"SortByFlags ... Activable==nil"` errors on screen.
 
-### Interface Customizável
+- Side Ops Manager automatically enforces **all-or-nothing** toggling, loading, and saving on known interdependent groups (such as `rlc_revenge_`).
+- If another addon pack triggers `"SortByFlags ... Activable==nil"` after you disable part of it, run **"Calibrate from ih_log.txt..."**: the tool detects `IsCleard ...: nil` entries in `ih_log.txt` and automatically re-enables those queried quests so you can disable other standalone Side Ops instead.
 
-- Alterne entre modo claro e escuro
-- Ajuste o tamanho da fonte
-- Arraste a divisória para redimensionar painéis
-- Passe o mouse sobre nomes/descrições para ver o texto completo
-- As preferências são salvas automaticamente
+### Customizable Interface
 
-## Estrutura de Arquivos
+- Switch the UI language between **English** (default) and **Português (Brasil)** (separate from the `.mgsv` mission text language selector)
+- Toggle between dark and light mode
+- Adjust the font size
+- Drag the splitter handle to resize panels
+- Hover over names/descriptions to view the full text
+- Preferences are saved automatically to `side_ops_manager.json`
+
+## File Structure
 
 ```
 side_ops_manager/
-├── side_ops_manager.py      # Programa principal
-├── qt_interface.py           # Interface PyQt5
-├── InfQuest.lua              # InfQuest.lua modificado (patch para IH)
-├── requirements.txt          # Dependências Python
-├── iniciar.bat              # Atalho de inicialização (Windows)
-├── images/                   # Recursos visuais
+├── side_ops_manager.py       # Main program
+├── qt_interface.py           # PyQt5 GUI
+├── i18n.py                   # UI translations (EN / PT-BR)
+├── InfQuest.lua              # Patched InfQuest.lua for Infinite Heaven
+├── requirements.txt          # Python dependencies
+├── iniciar.bat               # Windows launcher shortcut
+├── images/                   # Visual assets
 │   ├── side_ops_manager_logo.png
 │   ├── icon.ico
 │   ├── background_light_mode.png
 │   └── background_dark_mode.png
-└── screenshots/              # Capturas de tela para documentação
+└── screenshots/              # Documentation screenshots
 ```
 
-## Notas Técnicas
+## Technical Notes
 
-- Os nomes e descrições são extraídos dos arquivos `.mgsv` usando os mesmos hashes de texto que o jogo utiliza
-- A lista de side ops desativadas é gravada em `MGS_TPP\mod\quests\ih_disabled_quests.lua`
-- O backup é salvo como `ih_disabled_quests_backup.txt`
-- O progresso salvo de missões renumeradas é perdido (a missão renumerada conta como nova)
+- Mission names and descriptions are extracted from `.mgsv` files using the exact same text hashes as the game
+- The disabled side ops list is written to `MGS_TPP\mod\quests\ih_disabled_quests.lua`
+- A backup is saved as `ih_disabled_quests_backup.txt`
+- Save progress for renumbered missions is reset (a renumbered mission counts as a new mission)
 
-## Localidades Suportadas
+## Supported Locations
 
-O programa reconhece e exibe nomes legíveis para as seguintes localidades do MGSV:
+The program recognizes and displays readable names for the following MGSV locations:
 
-- África Central (MAFR)
-- Afeganistão (AFGH)
+- Central Africa (MAFR)
+- Afghanistan (AFGH)
 - Mother Base (MTBS)
-- Savannah/MG Survive (SSAV)
+- Savannah / MG Survive (SSAV)
 - Guantánamo (GNTN)
-- Chipre (CYPR)
+- Cyprus (CYPR)
 - Old Mother Base (OMBS)
-- Quarentena (MBQF)
-- E outras...
+- Mother Base Quarantine (MBQF)
+- And more...
 
-## Avisos Importantes
+## Important Warnings
 
-- Sempre faça backup dos seus arquivos antes de usar o programa
-- O patch do `InfQuest.lua` precisa ser reaplicado se você atualizar o Infinite Heaven
-- Teste as side ops renumeradas no jogo após a instalação
-- Alguns arquivos dentro dos pacotes podem referenciar o ID antigo (o programa alertará)
+- Always back up your files before using the program
+- The `InfQuest.lua` patch must be reapplied if you update Infinite Heaven
+- Test renumbered side ops in-game after installation
+- Some files inside `.mgsv` packs may still reference the old ID (the program will warn you)
 
-## Licença
+## License
 
-Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-## Créditos
+## Credits
 
-- **Infinite Heaven mod** - O `InfQuest.lua` incluído é uma versão modificada do mod original
-- Interface baseada em PyQt5
+- **Infinite Heaven mod** — The included `InfQuest.lua` is a modified version of the original mod
+- GUI built with PyQt5

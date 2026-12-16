@@ -24,6 +24,17 @@ import unicodedata
 import zipfile
 from PIL import Image
 
+from i18n import (
+    DEFAULT_UI_LANG,
+    LOCATIONS as I18N_LOCATIONS,
+    UI_LANGS,
+    all_loc_texts,
+    loc_long,
+    loc_short,
+    normalize_ui_lang,
+    tr,
+)
+
 # Para funcionar como executável compilado
 def get_base_path():
     """Retorna o diretório base (funciona tanto em script quanto em .exe)"""
@@ -75,30 +86,7 @@ def group_key(stem):
 LANGS = ["eng", "fre", "ger", "ita", "jpn", "por", "rus", "spa"]
 
 # sigla -> (nome curto para a coluna, detalhe)
-LOCATIONS = {
-    "MAFR": ("África Central", "Região da África Central (fronteira Angola-Zaire)."),
-    "AFGH": ("Afeganistão", "Região norte de Cabul, no Afeganistão."),
-    "MTBS": ("Mother Base", "Plataformas da base dos Diamond Dogs nas Seychelles."),
-    "SSAV": ("Savannah (MG Survive)",
-             "Mapa Forsaken Ruins portado do Metal Gear Survive (baseado no terreno de Ditadi "
-             "Abandoned Village em Middle Africa, originalmente planejado para a Missão 51)."),
-    "GNTN": ("Guantánamo", "Camp Omega (base naval do Ground Zeroes), portado via mod para o The Phantom Pain."),
-    "CYPR": ("Chipre", "Hospital de Dhekelia (Prólogo e Missão 46)."),
-    "OMBS": ("Old Mother Base", "Plataforma da MSF em 1975 (cenário do prólogo/flashback do Ground Zeroes)."),
-    "MBQF": ("Quarentena da Mother Base", "Plataforma de quarentena (Missão 43)."),
-    "HLSP": ("Helispace", "Interior do helicóptero ACC (Aerial Command Center)."),
-    "FLYK": ("Reino das Moscas",
-             "Ilha cortada da Missão 51 (sobraram apenas referências residuais nos arquivos)."),
-    "SSD": ("Metal Gear Survive (SSD)", "Prefixo usado para mapas portados do Survive (como o SSAV)."),
-}
-
-
-def loc_short(code):
-    return LOCATIONS[code][0] if code in LOCATIONS else code
-
-
-def loc_long(code):
-    return LOCATIONS[code][1] if code in LOCATIONS else ""
+LOCATIONS = I18N_LOCATIONS[DEFAULT_UI_LANG]
 
 
 THEMES = {
@@ -237,17 +225,21 @@ class Quest(object):
         self.fpk_hint = ""                      # nome do .fpk da missao (fallback)
         self.installed = False
 
-    @property
-    def display_name(self):
+    def format_display_name(self, ui_lang=DEFAULT_UI_LANG):
         if self.title:
             return self.title
+        unnamed = tr(ui_lang, "unnamed")
         if self.fpk_hint:
-            return "(sem nome) " + self.fpk_hint.replace("_", " ")
-        return "(sem nome)"
+            return "%s %s" % (unnamed, self.fpk_hint.replace("_", " "))
+        return unnamed
+
+    @property
+    def display_name(self):
+        return self.format_display_name(DEFAULT_UI_LANG)
 
     def search_blob(self):
         return norm(" ".join([self.stem, self.title, self.desc, self.location,
-                              loc_short(self.location), loc_long(self.location),
+                              *all_loc_texts(self.location),
                               self.category, self.pack, self.fpk_hint]))
 
 
@@ -474,13 +466,13 @@ class Item(object):
     def patchable(self):
         return bool(self.packs)
 
-    def origin(self):
+    def origin(self, ui_lang=DEFAULT_UI_LANG):
         parts = []
         if self.installed:
-            parts.append("instalada")
+            parts.append(tr(ui_lang, "installed"))
         parts += [pk.name for pk in self.packs]
         if self.installed and not self.packs:
-            parts[0] = "instalada (sem .mgsv)"
+            parts[0] = tr(ui_lang, "installed_no_mgsv")
         return " + ".join(parts)
 
 
@@ -610,7 +602,7 @@ def patch_lang_fpk(data, mapping, hmap):
     return bytes(d), info
 
 
-def renumber_mgsv(src_path, mapping, out_path, progress=None):
+def renumber_mgsv(src_path, mapping, out_path, progress=None, ui_lang=DEFAULT_UI_LANG):
     """mapping: {stem_antigo: stem_novo}. Gera um novo .mgsv; devolve lista de avisos."""
     warnings = []
     hmap = {}
@@ -649,7 +641,7 @@ def renumber_mgsv(src_path, mapping, out_path, progress=None):
         else:
             for old, qo in olds:
                 if qo.encode() in data or old.encode() in data:
-                    warnings.append("%s ainda cita %s (nao foi alterado; teste a missao)" % (name, qo))
+                    warnings.append(tr(ui_lang, "warn_still_references", name, qo))
                     break
         out_members.append([new_name, data])
 
@@ -662,7 +654,7 @@ def renumber_mgsv(src_path, mapping, out_path, progress=None):
             for j, (op, np_) in enumerate(ps):
                 h = bl[j] if len(bl) == len(ps) else None
                 if h is None:
-                    warnings.append("%s: varios blocos de idioma; hash do FpkEntry nao atualizado" % fpk)
+                    warnings.append(tr(ui_lang, "warn_multi_lang_blocks", fpk))
                 pat = r'(FpkFile="%s"\s+FilePath=")%s("\s+ContentHash=")[0-9A-Fa-f]{32}' % (
                     re.escape(fpk), re.escape(op.decode()))
                 xml, n = re.subn(pat, lambda mm: mm.group(1) + np_.decode() + mm.group(2) +
