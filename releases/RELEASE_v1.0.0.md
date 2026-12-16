@@ -32,7 +32,6 @@ Side Ops Manager solves MGSV's save mission limit issue when you have many addon
 - ✅ Preserves original files untouched
 
 ### Interface
-- ✅ English (default) and Brazilian Portuguese UI support, automatically saving your last chosen language
 - ✅ Light and dark themes
 - ✅ Adjustable font size
 - ✅ MGSV-themed background and icon

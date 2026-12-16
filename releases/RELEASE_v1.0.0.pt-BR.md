@@ -32,7 +32,6 @@ O Side Ops Manager resolve o problema de limite de missões no save do MGSV quan
 - ✅ Preservação dos arquivos originais
 
 ### Interface
-- ✅ Suporte a Inglês (padrão) e Português (Brasil), salvando o último idioma escolhido
 - ✅ Tema claro e escuro
 - ✅ Tamanho de fonte ajustável
 - ✅ Imagens temáticas do MGSV
