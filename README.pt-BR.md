@@ -204,10 +204,6 @@ O programa reconhece e exibe nomes legíveis para as seguintes localidades do MG
 - Mother Base (MTBS)
 - Savannah/MG Survive (SSAV)
 - Guantánamo (GNTN)
-- Chipre (CYPR)
-- Old Mother Base (OMBS)
-- Quarentena (MBQF)
-- E outras...
 
 ## Avisos Importantes
 

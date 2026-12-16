@@ -204,10 +204,6 @@ The program recognizes and displays readable names for the following MGSV locati
 - Mother Base (MTBS)
 - Savannah / MG Survive (SSAV)
 - Guantánamo (GNTN)
-- Cyprus (CYPR)
-- Old Mother Base (OMBS)
-- Mother Base Quarantine (MBQF)
-- And more...
 
 ## Important Warnings
 
