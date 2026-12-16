@@ -4,8 +4,8 @@
 
 # Side Ops Manager
 
-[![Latest Version](https://img.shields.io/github/v/release/GuilhermeWilliamofc/side_ops_manager?include_prereleases&color=brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/releases)
-[![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/side_ops_manager/total?color=brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/releases)
+[![Latest Version](https://img.shields.io/github/v/release/GuilhermeWilliamofc/Side-Ops-Manager?include_prereleases&color=brightgreen)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
+[![Total Downloads](https://img.shields.io/github/downloads/GuilhermeWilliamofc/Side-Ops-Manager/total?color=brightgreen)](https://github.com/GuilhermeWilliamofc/Side-Ops-Manager/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen)](https://github.com/GuilhermeWilliamofc/side_ops_manager/blob/main/LICENSE)
 
 Gerenciador de side ops addon para Metal Gear Solid V: The Phantom Pain com Infinite Heaven.
